@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# ------------------------------------------------------------------------------
+# Works out what a pull request actually adds to manifest.json, and prints a
+# manifest holding only that.
+#
+#   scope-manifest [options] <base-manifest> <head-manifest>
+#
+# A dry run cannot sync the whole manifest. sync-charts clones every repository in
+# it unconditionally, before the per-version skip, and harvester-ui-extension alone
+# is 5.3 GB - multiple GB and many minutes per pull request, for a manifest that
+# usually changes one entry.
+#
+# Scoping is per (extension, version), never per extension. sync-charts only skips a
+# version when charts/<name>/<version> already exists locally, and a scratch
+# workspace has none, so scoping to the `kubewarden` entry because it gained one
+# version would sync all 64 of them.
+#
+#   New extension key                               -> all its versions
+#   Existing key, versions added                    -> only the added versions
+#   Existing key, only repo/branch/bundle changed   -> the newest version
+#   Existing key, versions only removed             -> nothing
+#   Nothing added at all (a scripts-only PR)        -> nothing, or --fixtures
+# ------------------------------------------------------------------------------
+
+# The cheapest entry in the manifest, used as the fixture for a PR that changes the
+# scripts without touching the manifest. rancher/ui-locales is about 4 MB.
+FIXTURE_EXT="locales"
+
+FIXTURES=false
+
+usage() {
+  echo "Usage: $0 [<options>] <base-manifest> <head-manifest>"
+  echo ""
+  echo "  Prints a manifest holding only the (extension, version) pairs that"
+  echo "  <head-manifest> adds over <base-manifest>."
+  echo ""
+  echo " options:"
+  echo "  [-f | --fixtures]   When nothing was added, emit manifest-derived fixtures"
+  echo "                      instead of an empty manifest - the '${FIXTURE_EXT}' entry plus"
+  echo "                      the first bundle, newest version of each. This is what a"
+  echo "                      scripts-only pull request needs in order to exercise anything."
+  exit 1
+}
+
+ARGS=()
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -h|--help)
+      usage
+      ;;
+    -f|--fixtures)
+      FIXTURES=true
+      shift
+      ;;
+    -*)
+      echo "Error: Unknown option $1" >&2
+      usage
+      ;;
+    *)
+      ARGS+=("$1")
+      shift
+      ;;
+  esac
+done
+
+if [ ${#ARGS[@]} -ne 2 ]; then
+  echo "Error: expected a base manifest and a head manifest" >&2
+  usage
+fi
+
+BASE="${ARGS[0]}"
+HEAD="${ARGS[1]}"
+
+if [ ! -f "${HEAD}" ]; then
+  echo "Error: ${HEAD} does not exist" >&2
+  exit 1
+fi
+
+# A base that is not there is a base with nothing in it - the case where manifest.json
+# is being added for the first time, or the branch point predates it.
+EMPTY=$(mktemp)
+trap 'rm -f "${EMPTY}"' EXIT
+echo '{"extensions":{}}' > "${EMPTY}"
+
+[ -f "${BASE}" ] || BASE="${EMPTY}"
+
+SCOPED=$(jq -n --slurpfile a "${BASE}" --slurpfile b "${HEAD}" '
+  ($a[0].extensions // {}) as $old
+  | { extensions:
+      ( ($b[0].extensions // {}) | to_entries | map(
+          ($old[.key]) as $o
+          | (.value.versions - ($o.versions // [])) as $added
+          | (if   $o == null            then .value.versions
+             elif ($added | length) > 0 then $added
+             elif ($o | del(.versions)) != (.value | del(.versions))
+                                        then [.value.versions[-1]]
+             else [] end) as $want
+          | select($want | length > 0)
+          | { key: .key, value: (.value + { versions: $want }) })
+        | from_entries ) }')
+
+if [ "$(echo "${SCOPED}" | jq '.extensions | length')" -gt 0 ] || [ "${FIXTURES}" != true ]; then
+  echo "${SCOPED}"
+  exit 0
+fi
+
+# Fixtures are taken from the manifest rather than pinned to an outside repository, so
+# they cannot go stale, and the bundle path starts being covered the moment a bundle is
+# added rather than needing someone to remember.
+jq --arg fixture "${FIXTURE_EXT}" '{
+  extensions: (
+      ( .extensions | to_entries | map(select(.key == $fixture)) )
+    + ( .extensions | to_entries | map(select(.value.bundle == true)) | .[0:1] )
+    | from_entries
+    | with_entries(.value.versions = [.value.versions[-1]]) )
+}' "${HEAD}"

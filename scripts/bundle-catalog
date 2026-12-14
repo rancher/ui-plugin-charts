@@ -13,6 +13,7 @@ CHECK="\xE2\x9C\x94"
 DOCKERHUB_REPO="rancher/ui-plugin-catalog"
 
 source "$SCRIPT_DIR/validate-icon-url.sh"
+source "$SCRIPT_DIR/detect-bundle.sh"
 DEST_IMAGE_NAME="ui-plugin-catalog"
 DEST_TAG="latest"
 DEST_REGISTRY=""
@@ -101,7 +102,12 @@ do
   # that would ship every version ever published and is what made this image
   # over a gigabyte.
   VERSIONS=$("${SCRIPT_DIR}/catalog-versions" --ext "${NAME}" --warn)
-  IS_BUNDLE=$(jq -r ".extensions[\"${NAME}\"].bundle // false" manifest.json)
+  # What the manifest says. Settled per version below, from the copied chart - see
+  # scripts/detect-bundle.sh. This script does not run under `set -e`, so getting it
+  # wrong here does not abort: the single-extension sed fails on a templates/cr.yaml
+  # that a bundle does not have, the run carries on, and the image ships members still
+  # pointing at the source repository.
+  DECLARED_BUNDLE=$(jq -r ".extensions[\"${NAME}\"].bundle // false" manifest.json)
   VFORMAT=$(echo $VERSIONS | tr '\n' ' ')
   PUBLISHED=$(jq -r ".extensions[\"${NAME}\"].versions | length" manifest.json)
 
@@ -132,6 +138,8 @@ do
     echo "     + Copying version ${VERSION}"
     cp -R ./tmp/${NAME}/extensions/${NAME}/${VERSION} ${CONTAINER_TMP}/extensions/${NAME}
     cp -R ./tmp/${NAME}/charts/${NAME}/${VERSION} ${CONTAINER_TMP}/charts/${NAME}
+
+    IS_BUNDLE=$(resolve_is_bundle "${DECLARED_BUNDLE}" "${CONTAINER_TMP}/charts/${NAME}/${VERSION}" "${NAME} ${VERSION}")
 
     # Deliberately not copying the extension's .tgz archive. sync-charts does carry it,
     # because over the internet a compressed fetch is one request instead of hundreds.
@@ -421,7 +429,16 @@ if [ ! -z "${IMAGE}" ]; then
     echo -e "${CYAN}Dry run: built ${IMAGE}, skipping push${RESET}"
     ${RUNTIME} images --format '{{.Repository}}:{{.Tag}} {{.Size}}' | grep "${DEST_IMAGE_NAME}" || true
     popd > /dev/null
-    rm -rf ${TMP}
+
+    # The workspace is kept on a dry run, deliberately. A dry run exists to be looked
+    # at, and there is no way to assert what went into the image - or to measure it -
+    # once this is deleted. scripts/verify-sync-output reads both of these. The real
+    # release path below still cleans up.
+    echo ""
+    echo -e "${CYAN}Workspace kept for inspection:${RESET}"
+    echo "  patched charts: ${CONTAINER_TMP}"
+    echo "  image contents: ${PACKAGING_CONTAINER}"
+    echo ""
     echo -e "${CHECK}${CYAN} ${IMAGE} built successfully (not pushed).${RESET}"
     exit 0
   fi

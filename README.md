@@ -84,6 +84,12 @@ Required properties for `manifest.json`
 | `branch` | `String` | Defines which branch to pull from the upstream `repo`
 | `versions` | `String[]` | An array of version strings which correspond to the Extension **package** version(s) to be synced with this repository. For example, the [clock](https://github.com/rancher/ui-plugin-examples/tree/main/charts/clock) extension package has two versions, `0.1.0` and `0.2.0` would be added.
 
+Optional properties
+
+| Property | Type | Description |
+| --------- | :---: | ------------- |
+| `bundle` | `Boolean` | Set to `true` when the chart being synced is a **bundle** — an umbrella chart with several extensions vendored inside it. Defaults to `false`. The scripts detect a bundle from the chart itself if you leave it out, but set it anyway: the dry run's fixture rule reads the manifest, not charts. See [Bundled extensions](#bundled-extensions).
+
 ### Examples
 
 ```json
@@ -115,6 +121,123 @@ Required properties for `manifest.json`
     }
   }
 }
+```
+
+## Bundled extensions
+
+A **bundle** is a Helm umbrella chart with several extensions vendored inside it — one card, one version,
+one install, instead of three of each. `security-ui-exts` is the worked example upstream: it ships
+`vulnerability-scanner` and `runtime-enforcer` together.
+
+Nothing about a bundle is decided here. It is declared in the **extension repository's** root `package.json`,
+under `rancher.bundles[]`, and released with a `bundle-<name>-<version>` tag — see
+[Bundling extensions](https://extensions.rancher.io/extensions/next/advanced/bundling-extensions). This
+repository only has to recognise one when it syncs it.
+
+> Do not confuse `rancher.bundles[]` with the `bundle` field below. The first declares and builds a bundle,
+> in the extension's own repository. The second is this repository's local marker saying "the chart I am about
+> to sync is one".
+
+### Listing a bundle in the manifest
+
+Same as any other entry, plus `bundle: true`. The key is the **bundle's** chart name, and `versions` are the
+bundle's own versions — not its members':
+
+```json
+{
+  "extensions": {
+    "security-ui-exts": {
+      "repo": "rancher/security-ui-exts",
+      "branch": "gh-pages",
+      "bundle": true,
+      "versions": ["1.0.1"]
+    }
+  }
+}
+```
+
+A member can also be listed in its own right, from the same repository, and the two never collide — the
+catalog image keeps a bundle's copy of a member nested inside the bundle's own directory rather than sharing
+`plugin/<member>-<version>` with the standalone release.
+
+### How a bundle is laid out
+
+What the source repository publishes, and therefore what gets synced:
+
+```
+charts/security-ui-exts/1.0.1/                      <- umbrella: no templates/ of its own
+charts/security-ui-exts/1.0.1/charts/runtime-enforcer/        <- member chart, has templates/cr.yaml
+charts/security-ui-exts/1.0.1/charts/vulnerability-scanner/
+extensions/security-ui-exts/1.0.1/runtime-enforcer/0.1.1/     <- member JS
+extensions/security-ui-exts/1.0.1/runtime-enforcer/0.1.1.tgz
+```
+
+The umbrella carries the card — name, description, icon, README, annotations — and renders nothing. Each
+vendored member carries its own `values.yaml` with its own `plugin.endpoint` and `plugin.compressedEndpoint`,
+and renders **one `UIPlugin` per member**, named after the member, at the member's own version:
+
+```
+$ helm template security-ui-exts charts/security-ui-exts/1.0.1
+  name: runtime-enforcer           version: 0.1.1
+  name: vulnerability-scanner      version: 0.9.2
+```
+
+### What the scripts do differently
+
+| Script | For a bundle |
+| --- | --- |
+| `sync-charts` | rebuilds each member's endpoints from the member's own identity and fails if the assets are missing, instead of rewriting the single `templates/cr.yaml`. Skips the `plugin/package.json` icon rewrite — a bundle has none at that level |
+| `sync-checks` | skips the `plugin/package.json` description and version checks for the same reason; `Chart.yaml`, README and icon are still checked |
+| `bundle-catalog` | gives the bundle its own `img/` directory, blanks each member's `compressedEndpoint`, and nests members under `<bundle>-<version>/<member>-<member-version>` |
+| `patch-extensions` | no bundle handling, and none needed — it patches the umbrella's card metadata, which is the right level. It does not reach members |
+| `detect-bundle.sh` | sourced by the first three; decides per version whether the chart is a bundle, so none of them has to take the manifest's word for it |
+
+### Forgetting the flag is survivable, but still set it
+
+`bundle: true` is a human restating something the chart already declares, so the scripts no longer depend on
+it. `scripts/detect-bundle.sh` settles it per version, from the chart, and warns:
+
+```
+ ! security-ui-exts 1.0.1 is a bundle, but manifest.json does not say so - detected from the chart
+   Add "bundle": true to its manifest entry; the dry run's fixtures rely on it.
+```
+
+Two signals, either is enough:
+
+1. **`catalog.cattle.io/ui-extensions-bundle-members` in `Chart.yaml`** — the declared contract.
+   `build-extensions-bundle` writes it unconditionally for every bundle, and the Extensions screen reads it to
+   spot an install conflict before anything is installed.
+2. **The umbrella shape** — no `templates/` of its own, and at least one member chart vendored under
+   `charts/`. Covers a bundle published before the annotation existed.
+
+Detection only ever turns the flag **on**. An entry that says `bundle: true` behaves exactly as before, so a
+chart can never be read as something other than what the manifest declared.
+
+Why it is worth detecting rather than trusting the manifest: `sync-charts` runs under `set -e` and used to die
+with nothing but `sed: .../templates/cr.yaml: No such file or directory` to explain itself. **`bundle-catalog`
+does not run under `set -e`**, so the same mistake there printed that line, carried on, and shipped a catalog
+image whose members still pointed at `raw.githubusercontent.com` — the air-gapped failure the catalog exists
+to avoid. Both are verified in `scripts/test-detect-bundle`.
+
+**Still set the flag.** It is self-documenting in the manifest, and the dry run's fixture rule
+(`scope-manifest --fixtures`) selects a bundle by `bundle == true` — it reads the manifest, not charts, so an
+undeclared bundle will not be picked as the CI fixture.
+
+### A bundle needs Rancher 2.17
+
+`build-extensions-bundle` raises the floor of `catalog.cattle.io/rancher-version` to `>= v2.17.0-0`
+automatically (`MIN_RANCHER_VERSION`), and fails the build when a range cannot be raised. Only the bundle's own annotations gate installability — members' are ignored when installed via the
+bundle — so the bundle's range should be the intersection of its members'.
+
+### Trying one locally
+
+```bash
+mkdir -p /tmp/bundle && cd /tmp/bundle && cp -R <repo>/scripts .
+cat > manifest.json <<'EOF'
+{"extensions":{"security-ui-exts":{"repo":"<org>/security-ui-exts","branch":"gh-pages",
+  "bundle":true,"versions":["1.0.1"]}}}
+EOF
+./scripts/sync-charts && ./scripts/verify-sync-output .
 ```
 
 ## Prime-only extensions
@@ -264,11 +387,79 @@ points at `raw.githubusercontent.com/rancher/ui-plugin-charts/main/extensions/<n
 re-fetches from there whenever its plugin cache is rebuilt. That is the right behaviour for a withdrawal, and
 the reason routine cleanup is not done this way.
 
+### Checking the sync still works
+
+`.github/workflows/sync-mechanism-dry-run.yml` runs the sync on **every PR that touches `manifest.json` or
+anything in `scripts/`**, and then asserts what came out of it.
+
+It cannot sync the whole manifest — `scripts/sync-charts` clones every repository listed, before the
+per-version skip, and `harvester-ui-extension` alone is 5.3 GB. So it works out what the PR actually adds and
+syncs only that, in a scratch workspace:
+
+| What the PR does to `manifest.json` | What gets synced |
+| --- | --- |
+| adds a new extension key | all its versions |
+| adds versions to an existing key | only the added versions |
+| changes only `repo`/`branch`/`bundle` | the newest version |
+| removes versions | nothing |
+| doesn't touch it (a scripts-only PR) | fixtures, taken from the manifest itself |
+
+Scoping is per **(extension, version)**, not per extension: `sync-charts` only skips a version when
+`charts/<name>/<version>` already exists, and a scratch workspace has none — so scoping to the `kubewarden`
+entry because it gained one version would sync all 64 of them.
+
+**The assertion is the point of the job.** A sync can finish cleanly and still produce a chart that loads the
+extension from the source repository instead of from here — that is what
+[#309](https://github.com/rancher/ui-plugin-charts/pull/309) shipped, and it printed `repointed` and exited 0.
+So `scripts/verify-sync-output` reads the charts **rendered**, as a cluster would, and requires every icon and
+endpoint to be served from the tree the sync just built and to resolve to something in it. Checking the exit
+code alone would wave that straight through.
+
+Everything it runs, runs locally too:
+
+```bash
+# work out what a PR adds (or fall back to fixtures)
+./scripts/scope-manifest <base-manifest> <head-manifest>
+./scripts/scope-manifest --fixtures <base-manifest> <head-manifest>
+
+# assert a tree a sync produced
+./scripts/verify-sync-output <root>
+
+# unit tests for both — no network, a second or two
+./scripts/test-scope-manifest
+./scripts/test-verify-sync-output
+```
+
+To reproduce the whole job against one extension:
+
+```bash
+mkdir -p /tmp/dry && cd /tmp/dry && cp -R <repo>/scripts .
+./scripts/scope-manifest --fixtures <repo>/manifest.json <repo>/manifest.json > manifest.json
+./scripts/sync-charts && ./scripts/verify-sync-output .
+```
+
+One gap to know about: **CI does not exercise the bundle code paths**, because `manifest.json` has no
+`bundle: true` entry yet, so the fixtures resolve to a single extension. The fixture rule picks a bundle up
+automatically as soon as one is listed, and nothing else needs changing when that happens. Until then the
+bundle assertions are covered by the synthetic fixtures in `scripts/test-verify-sync-output`, and by running
+a real bundle through by hand — see [Bundled extensions](#bundled-extensions).
+
 ### Checking the catalog still builds
 
 The catalog build takes about 4-5 minutes, so it runs as a dry run — building the image and stopping before the
 push — on **every PR that touches `manifest.json`**, alongside the contents report. A PR therefore exercises
 exactly what a release will do.
+
+It then runs the same `scripts/verify-sync-output` against the tree the image was built from, with the
+in-cluster service URL as the expected prefix, and reports the assembled size into the PR summary:
+
+```bash
+./scripts/verify-sync-output --charts tmp/_container --tree tmp/container \
+  --prefix http://ui-plugin-catalog-svc.cattle-ui-plugin-system:8080
+```
+
+A catalog image can build perfectly and still be useless air-gapped, if what is in it points back out at
+GitHub. `--dry-run` keeps its workspace for exactly this reason; a real release still cleans up.
 
 The same job also runs **weekly on a schedule**, because `scripts/bundle-catalog` fetches its Dockerfile and
 packaging scripts from `rancher/dashboard` master at build time, unpinned:

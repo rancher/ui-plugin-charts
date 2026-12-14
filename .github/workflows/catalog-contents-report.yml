@@ -20,6 +20,8 @@ on:
       - scripts/catalog-report
       - scripts/test-catalog-versions
       - scripts/bundle-catalog
+      - scripts/verify-sync-output
+      - scripts/detect-bundle.sh
       - .github/workflows/catalog-contents-report.yml
       - .github/workflows/catalog-build-dry-run.yml
 

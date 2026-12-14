@@ -1,0 +1,328 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+# ------------------------------------------------------------------------------
+# Unit tests for scripts/verify-sync-output.
+#
+# The assertions are the whole point of the dry run - rancher/ui-plugin-charts#309
+# shipped a sync that exited 0 with every endpoint still on the source repository, so
+# a job that only checks the exit code would have passed it. These tests are what stop
+# the assertions themselves quietly becoming a no-op.
+#
+# Fixtures are built here rather than synced, so this runs offline in a second and can
+# cover the bundle shape, which no live run can: the manifest has no bundle in it and
+# the security-ui-exts chart no longer exists upstream.
+#
+#   ./scripts/test-verify-sync-output
+# ------------------------------------------------------------------------------
+
+SCRIPT_DIR="$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )"
+VERIFY="${SCRIPT_DIR}/verify-sync-output"
+
+RED="\033[31m"
+GREEN="\033[32m"
+BOLD="\033[1m"
+RESET="\033[0m"
+
+PREFIX="https://raw.githubusercontent.com/rancher/ui-plugin-charts/main"
+CATALOG_PREFIX="http://ui-plugin-catalog-svc.cattle-ui-plugin-system:8080"
+
+PASS=0
+FAIL=0
+TMP=$(mktemp -d)
+trap 'rm -rf "${TMP}"' EXIT
+
+for TOOL in helm yq; do
+  if ! command -v "${TOOL}" > /dev/null 2>&1; then
+    echo "${TOOL} is required to run these tests"
+    exit 1
+  fi
+done
+
+# expect_pass <name> <args...>
+expect_pass() {
+  local name="$1"; shift
+  local out
+  if out=$("${VERIFY}" "$@" 2>&1); then
+    echo -e "${GREEN} ✔${RESET} ${name}"
+    PASS=$((PASS + 1))
+  else
+    echo -e "${RED} ✘ ${name}${RESET}  (expected a pass, got a failure)"
+    awk '{ print "       " $0 }' <<< "${out}"
+    FAIL=$((FAIL + 1))
+  fi
+}
+
+# expect_fail <name> <needle> <args...> - must exit non-zero AND say why
+expect_fail() {
+  local name="$1" needle="$2"; shift 2
+  local out
+  if out=$("${VERIFY}" "$@" 2>&1); then
+    echo -e "${RED} ✘ ${name}${RESET}  (expected a failure, got a pass)"
+    FAIL=$((FAIL + 1))
+  elif ! grep -q -- "${needle}" <<< "${out}"; then
+    echo -e "${RED} ✘ ${name}${RESET}  (failed, but never said \"${needle}\")"
+    awk '{ print "       " $0 }' <<< "${out}"
+    FAIL=$((FAIL + 1))
+  else
+    echo -e "${GREEN} ✔${RESET} ${name}"
+    PASS=$((PASS + 1))
+  fi
+}
+
+# ------------------------------------------------------------------------------
+# Fixtures
+# ------------------------------------------------------------------------------
+
+# chart_yaml <dir> <name> <version> <icon>
+chart_yaml() {
+  mkdir -p "$1"
+  {
+    echo "apiVersion: v2"
+    echo "name: $2"
+    echo "version: $3"
+    echo "appVersion: $3"
+    echo "description: fixture"
+    [ -n "$4" ] && echo "icon: $4"
+  } > "$1/Chart.yaml"
+}
+
+# cr_yaml <chart-dir> - the UIPlugin template every extension chart ships, taking both
+# endpoints from values, exactly as the published charts do.
+cr_yaml() {
+  mkdir -p "$1/templates"
+  cat > "$1/templates/cr.yaml" <<'EOF'
+apiVersion: catalog.cattle.io/v1
+kind: UIPlugin
+metadata:
+  name: {{ .Chart.Name }}
+spec:
+  plugin:
+    name: {{ .Chart.Name }}
+    version: {{ .Chart.AppVersion }}
+    endpoint: {{ .Values.plugin.endpoint | quote }}
+    compressedEndpoint: {{ .Values.plugin.compressedEndpoint | quote }}
+EOF
+}
+
+# values_yaml <chart-dir> <endpoint> <compressedEndpoint>
+values_yaml() {
+  {
+    echo "plugin:"
+    echo "  endpoint: \"$2\""
+    echo "  compressedEndpoint: \"$3\""
+  } > "$1/values.yaml"
+}
+
+# single <root> <name> <version> <endpoint> <compressed> <icon>
+#
+# A single extension as sync-charts leaves it, plus the files in the tree that its
+# URLs have to resolve to.
+single() {
+  local root="$1" name="$2" version="$3" endpoint="$4" compressed="$5" icon="$6"
+  local chart="${root}/charts/${name}/${version}"
+
+  chart_yaml "${chart}" "${name}" "${version}" "${icon}"
+  cr_yaml "${chart}"
+  values_yaml "${chart}" "${endpoint}" "${compressed}"
+
+  mkdir -p "${root}/extensions/${name}/${version}" "${root}/icons/${name}"
+  echo "x" > "${root}/extensions/${name}/${version}.tgz"
+  echo "<svg/>" > "${root}/icons/${name}/${version}-icon.svg"
+}
+
+# bundle <root> <name> <version> <icon> <member>:<member-version>:<endpoint>:<compressed> ...
+#
+# A bundle has no templates of its own - every UIPlugin comes from a vendored member
+# under charts/, each carrying its own endpoints in its own values.yaml.
+bundle() {
+  local root="$1" name="$2" version="$3" icon="$4"; shift 4
+  local chart="${root}/charts/${name}/${version}"
+
+  chart_yaml "${chart}" "${name}" "${version}" "${icon}"
+  mkdir -p "${root}/icons/${name}"
+  echo "<svg/>" > "${root}/icons/${name}/${version}-icon.svg"
+
+  local spec member mversion endpoint compressed
+  for spec in "$@"; do
+    IFS='|' read -r member mversion endpoint compressed <<< "${spec}"
+
+    chart_yaml "${chart}/charts/${member}" "${member}" "${mversion}" ""
+    cr_yaml "${chart}/charts/${member}"
+    values_yaml "${chart}/charts/${member}" "${endpoint}" "${compressed}"
+
+    mkdir -p "${root}/extensions/${name}/${version}/${member}/${mversion}"
+    echo "x" > "${root}/extensions/${name}/${version}/${member}/${mversion}.tgz"
+  done
+}
+
+echo -e "${BOLD}verify-sync-output${RESET}"
+echo ""
+
+# --- a clean sync -------------------------------------------------------------
+
+GOOD="${TMP}/good"
+single "${GOOD}" locales 0.1.3 \
+  "${PREFIX}/extensions/locales/0.1.3" \
+  "${PREFIX}/extensions/locales/0.1.3.tgz" \
+  "${PREFIX}/icons/locales/0.1.3-icon.svg"
+
+expect_pass "a clean single-extension sync passes" "${GOOD}"
+
+# --- the rancher/ui-plugin-charts#309 regression ------------------------------
+#
+# The one that matters. Before #309 the archive was never copied across and
+# compressedEndpoint was left as {{ .Values.plugin.compressedEndpoint | quote }},
+# which renders to the source repository's URL. sync-charts exits 0, prints
+# "Successfully packaged", and every install pulls the extension's code from the
+# source repo while the card comes from here.
+#
+# This is also why the check renders the chart instead of grepping cr.yaml: in the
+# file the leftover is a Helm expression, not a URL, so a grep for "http" finds
+# nothing and passes.
+
+REVERTED="${TMP}/reverted"
+single "${REVERTED}" locales 0.1.3 \
+  "${PREFIX}/extensions/locales/0.1.3" \
+  "https://raw.githubusercontent.com/rancher/ui-locales/gh-pages/extensions/locales/0.1.3.tgz" \
+  "${PREFIX}/icons/locales/0.1.3-icon.svg"
+
+expect_fail "an un-rewritten compressedEndpoint is caught" \
+  "not served from this tree" "${REVERTED}"
+
+# --- endpoints that point at the wrong place ----------------------------------
+
+ELSEWHERE="${TMP}/elsewhere"
+single "${ELSEWHERE}" locales 0.1.3 \
+  "https://raw.githubusercontent.com/rancher/ui-locales/gh-pages/extensions/locales/0.1.3" \
+  "${PREFIX}/extensions/locales/0.1.3.tgz" \
+  "${PREFIX}/icons/locales/0.1.3-icon.svg"
+
+expect_fail "an endpoint on another repository is caught" \
+  "not served from this tree" "${ELSEWHERE}"
+
+DANGLING="${TMP}/dangling"
+single "${DANGLING}" locales 0.1.3 \
+  "${PREFIX}/extensions/locales/9.9.9" \
+  "${PREFIX}/extensions/locales/0.1.3.tgz" \
+  "${PREFIX}/icons/locales/0.1.3-icon.svg"
+
+expect_fail "an endpoint under our prefix that is not in the tree is caught" \
+  "is not in the tree" "${DANGLING}"
+
+# --- the icon -----------------------------------------------------------------
+
+NOICON="${TMP}/noicon"
+single "${NOICON}" locales 0.1.3 \
+  "${PREFIX}/extensions/locales/0.1.3" \
+  "${PREFIX}/extensions/locales/0.1.3.tgz" \
+  ""
+
+expect_fail "a chart with no icon is caught" \
+  "missing from Chart.yaml" "${NOICON}"
+
+BADICON="${TMP}/badicon"
+single "${BADICON}" locales 0.1.3 \
+  "${PREFIX}/extensions/locales/0.1.3" \
+  "${PREFIX}/extensions/locales/0.1.3.tgz" \
+  "${PREFIX}/icons/locales/0.1.3-missing.svg"
+
+expect_fail "an icon that was never downloaded is caught" \
+  "is not in the tree" "${BADICON}"
+
+# --- an empty compressedEndpoint is correct, not a failure --------------------
+#
+# The catalog image blanks it deliberately: it serves the uncompressed tree from an
+# in-cluster nginx and carries no archive, and Rancher skips an empty one rather than
+# calling out to raw.githubusercontent.com and waiting for it to fail.
+
+BLANK="${TMP}/blank"
+single "${BLANK}" locales 0.1.3 \
+  "${PREFIX}/extensions/locales/0.1.3" \
+  "" \
+  "${PREFIX}/icons/locales/0.1.3-icon.svg"
+
+expect_pass "a blank compressedEndpoint is allowed" "${BLANK}"
+
+# --- bundles ------------------------------------------------------------------
+#
+# No live run can reach this. The manifest has no bundle: true entry and the
+# security-ui-exts chart is gone from its source repository, so these fixtures are the
+# only coverage the bundle path has until a bundle is listed again.
+
+BUNDLE="${TMP}/bundle"
+bundle "${BUNDLE}" sec 1.0.1 "${PREFIX}/icons/sec/1.0.1-icon.svg" \
+  "vulnerability-scanner|0.9.2|${PREFIX}/extensions/sec/1.0.1/vulnerability-scanner/0.9.2|${PREFIX}/extensions/sec/1.0.1/vulnerability-scanner/0.9.2.tgz" \
+  "runtime-enforcer|0.1.1|${PREFIX}/extensions/sec/1.0.1/runtime-enforcer/0.1.1|${PREFIX}/extensions/sec/1.0.1/runtime-enforcer/0.1.1.tgz"
+
+expect_pass "a clean bundle passes, one UIPlugin per member" "${BUNDLE}"
+
+# The prefix-swap bug #309 fixed: the manifest said neuvector/security-ui-exts while the
+# chart published rancher/... URLs, so the find-and-replace matched nothing, printed
+# "repointed" and exited 0 with the member still on the source repository.
+BUNDLE_NOOP="${TMP}/bundle-noop"
+bundle "${BUNDLE_NOOP}" sec 1.0.1 "${PREFIX}/icons/sec/1.0.1-icon.svg" \
+  "vulnerability-scanner|0.9.2|${PREFIX}/extensions/sec/1.0.1/vulnerability-scanner/0.9.2|${PREFIX}/extensions/sec/1.0.1/vulnerability-scanner/0.9.2.tgz" \
+  "runtime-enforcer|0.1.1|https://raw.githubusercontent.com/rancher/security-ui-exts/gh-pages/extensions/runtime-enforcer/0.1.1|https://raw.githubusercontent.com/rancher/security-ui-exts/gh-pages/extensions/runtime-enforcer/0.1.1.tgz"
+
+expect_fail "one member left on the source repository is caught" \
+  "not served from this tree" "${BUNDLE_NOOP}"
+
+# --- the catalog image shape --------------------------------------------------
+#
+# Charts and served tree are two different directories there: bundle-catalog patches
+# charts under tmp/_container and assembles what the image serves under tmp/container.
+
+CAT="${TMP}/catalog"
+CAT_CHARTS="${CAT}/_container"
+CAT_TREE="${CAT}/container"
+
+chart_yaml "${CAT_CHARTS}/charts/locales/0.1.3" locales 0.1.3 \
+  "${CATALOG_PREFIX}/plugin/locales-0.1.3/plugin/img/copy-app-icon-locales.svg"
+cr_yaml "${CAT_CHARTS}/charts/locales/0.1.3"
+values_yaml "${CAT_CHARTS}/charts/locales/0.1.3" "${CATALOG_PREFIX}/plugin/locales-0.1.3" ""
+
+mkdir -p "${CAT_TREE}/plugin/locales-0.1.3/plugin/img"
+echo "<svg/>" > "${CAT_TREE}/plugin/locales-0.1.3/plugin/img/copy-app-icon-locales.svg"
+
+expect_pass "the catalog tree passes with charts and tree given separately" \
+  --charts "${CAT_CHARTS}" --tree "${CAT_TREE}" --prefix "${CATALOG_PREFIX}"
+
+expect_fail "the catalog tree is not checked against the GitHub prefix by accident" \
+  "not served from this tree" --charts "${CAT_CHARTS}" --tree "${CAT_TREE}"
+
+# --- a sync that produced nothing is a failure, not a pass --------------------
+
+EMPTY="${TMP}/empty"
+mkdir -p "${EMPTY}/charts"
+
+expect_fail "an empty charts directory is caught" \
+  "produced nothing" "${EMPTY}"
+
+expect_fail "a root with no charts directory at all is caught" \
+  "no charts/ directory" "${TMP}/does-not-exist"
+
+# --- a chart that cannot render ----------------------------------------------
+
+BROKEN="${TMP}/broken"
+single "${BROKEN}" locales 0.1.3 \
+  "${PREFIX}/extensions/locales/0.1.3" \
+  "${PREFIX}/extensions/locales/0.1.3.tgz" \
+  "${PREFIX}/icons/locales/0.1.3-icon.svg"
+echo '{{ this is not valid' >> "${BROKEN}/charts/locales/0.1.3/templates/cr.yaml"
+
+expect_fail "a chart that does not render is caught" \
+  "does not render" "${BROKEN}"
+
+# --- summary ------------------------------------------------------------------
+#
+# Must stay the last thing in the file. Without the exit below the suite prints its
+# failures and still returns 0, so CI reports a green gate over assertions that no
+# longer assert anything.
+
+echo ""
+if [[ ${FAIL} -gt 0 ]]; then
+  echo -e "${RED}${BOLD}${FAIL} failed${RESET}, ${PASS} passed"
+  exit 1
+fi
+echo -e "${GREEN}${BOLD}all ${PASS} tests passed${RESET}"

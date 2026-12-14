@@ -1,0 +1,170 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+# ------------------------------------------------------------------------------
+# Unit tests for scripts/detect-bundle.sh.
+#
+# Getting this wrong in either direction is expensive. A bundle read as a single
+# extension ships a catalog image whose members still point at the source repository,
+# silently, because bundle-catalog does not run under `set -e`. A single extension
+# read as a bundle aborts the sync on a member chart that is not there.
+#
+#   ./scripts/test-detect-bundle
+# ------------------------------------------------------------------------------
+
+SCRIPT_DIR="$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )"
+
+# shellcheck source=./detect-bundle.sh
+source "${SCRIPT_DIR}/detect-bundle.sh"
+
+RED="\033[31m"
+GREEN="\033[32m"
+BOLD="\033[1m"
+RESET="\033[0m"
+
+PASS=0
+FAIL=0
+TMP=$(mktemp -d)
+trap 'rm -rf "${TMP}"' EXIT
+
+# expect <name> <expected> <actual>
+expect() {
+  local name="$1" expected="$2" actual="$3"
+  if [[ "${expected}" == "${actual}" ]]; then
+    echo -e "${GREEN} ✔${RESET} ${name}"
+    PASS=$((PASS + 1))
+  else
+    echo -e "${RED} ✘ ${name}${RESET}"
+    echo -e "     expected: ${expected}"
+    echo -e "     actual:   ${actual}"
+    FAIL=$((FAIL + 1))
+  fi
+}
+
+# detect <dir> -> true | false
+detect() {
+  if is_bundle_chart "${TMP}/$1"; then echo true; else echo false; fi
+}
+
+# --- fixtures -----------------------------------------------------------------
+
+# single <dir> - a normal extension chart: own templates/, no vendored members
+single() {
+  mkdir -p "${TMP}/$1/templates"
+  printf 'apiVersion: v2\nname: x\nversion: 1.0.0\n' > "${TMP}/$1/Chart.yaml"
+  printf 'kind: UIPlugin\n' > "${TMP}/$1/templates/cr.yaml"
+}
+
+# umbrella <dir> - the shape build-extensions-bundle produces: no templates/ of its
+# own, member charts vendored under charts/
+umbrella() {
+  mkdir -p "${TMP}/$1/charts/member-a" "${TMP}/$1/charts/member-b"
+  printf 'apiVersion: v2\nname: b\nversion: 1.0.0\n' > "${TMP}/$1/Chart.yaml"
+  printf 'apiVersion: v2\nname: member-a\nversion: 0.1.0\n' > "${TMP}/$1/charts/member-a/Chart.yaml"
+  printf 'apiVersion: v2\nname: member-b\nversion: 0.2.0\n' > "${TMP}/$1/charts/member-b/Chart.yaml"
+}
+
+# annotate <dir> <members>
+annotate() {
+  yq -i eval ".annotations.\"catalog.cattle.io/ui-extensions-bundle-members\" = \"$2\"" \
+    "${TMP}/$1/Chart.yaml"
+}
+
+echo -e "${BOLD}detect-bundle${RESET}"
+echo ""
+
+# --- signal 1: the declared contract ------------------------------------------
+#
+# rancher/dashboard's build-extensions-bundle writes this annotation unconditionally
+# for every bundle it builds, and the Extensions screen reads it to spot an install
+# conflict before anything is installed.
+
+umbrella annotated
+annotate annotated "member-a,member-b"
+expect "a chart carrying the bundle-members annotation is a bundle" true "$(detect annotated)"
+
+# The annotation is authoritative even where the shape is unusual, because it is what
+# the builder and the Dashboard both agree on.
+single annotated-with-templates
+annotate annotated-with-templates "member-a"
+expect "the annotation wins even when the chart has its own templates" true \
+  "$(detect annotated-with-templates)"
+
+# --- signal 2: the umbrella shape ---------------------------------------------
+#
+# Covers a bundle published before the annotation existed.
+
+umbrella shaped
+expect "an umbrella with vendored members and no templates is a bundle" true "$(detect shaped)"
+
+# --- the false positives that matter ------------------------------------------
+
+single plain
+expect "a normal extension chart is not a bundle" false "$(detect plain)"
+
+# A chart that takes an ordinary Helm dependency keeps its own templates/, which is
+# what stops the shape test claiming it.
+single with-dependency
+mkdir -p "${TMP}/with-dependency/charts/some-library"
+printf 'apiVersion: v2\nname: some-library\nversion: 1.0.0\n' \
+  > "${TMP}/with-dependency/charts/some-library/Chart.yaml"
+expect "an extension that vendors a library subchart is not a bundle" false \
+  "$(detect with-dependency)"
+
+mkdir -p "${TMP}/empty-charts-dir/templates" "${TMP}/empty-charts-dir/charts"
+printf 'apiVersion: v2\nname: x\nversion: 1.0.0\n' > "${TMP}/empty-charts-dir/Chart.yaml"
+expect "an empty charts/ directory is not a bundle" false "$(detect empty-charts-dir)"
+
+expect "a chart directory that does not exist is not a bundle" false "$(detect nope)"
+
+mkdir -p "${TMP}/no-chart-yaml"
+expect "a directory with no Chart.yaml is not a bundle" false "$(detect no-chart-yaml)"
+
+# --- resolve_is_bundle: the manifest flag stays an override -------------------
+
+expect "a declared bundle stays a bundle whatever the chart looks like" true \
+  "$(resolve_is_bundle true "${TMP}/plain" "x 1.0.0" 2>/dev/null)"
+
+expect "a declared bundle is not re-checked against a missing chart" true \
+  "$(resolve_is_bundle true "${TMP}/nope" "x 1.0.0" 2>/dev/null)"
+
+expect "an undeclared bundle is detected" true \
+  "$(resolve_is_bundle false "${TMP}/annotated" "b 1.0.0" 2>/dev/null)"
+
+expect "a normal extension stays a normal extension" false \
+  "$(resolve_is_bundle false "${TMP}/plain" "x 1.0.0" 2>/dev/null)"
+
+# Detection only ever turns the flag on. Nothing may read a chart and decide an entry
+# that says `bundle: true` is not one - that would silently change how a published
+# extension is synced.
+expect "detection never turns a declared bundle off" true \
+  "$(resolve_is_bundle true "${TMP}/with-dependency" "x 1.0.0" 2>/dev/null)"
+
+# --- the warning must not land on stdout --------------------------------------
+#
+# Callers read this with $(...), so a warning on stdout would be captured as the
+# answer and compared against "true" for ever after.
+
+expect "the warning goes to stderr, not into the result" "true" \
+  "$(resolve_is_bundle false "${TMP}/annotated" "b 1.0.0" 2>/dev/null)"
+
+WARNING=$(resolve_is_bundle false "${TMP}/annotated" "b 1.0.0" 2>&1 >/dev/null)
+names_entry() { grep -q 'b 1\.0\.0' <<< "${WARNING}"; }
+says_what_to_do() { grep -q 'bundle.*true' <<< "${WARNING}"; }
+expect "the warning names the entry and says what to do" "yes" \
+  "$(names_entry && says_what_to_do && echo yes || echo no)"
+
+expect "nothing is warned when the manifest already said so" "" \
+  "$(resolve_is_bundle true "${TMP}/annotated" "b 1.0.0" 2>&1 >/dev/null)"
+
+# --- summary ------------------------------------------------------------------
+#
+# Must stay the last thing in the file. Without the exit below the suite prints its
+# failures and still returns 0.
+
+echo ""
+if [[ ${FAIL} -gt 0 ]]; then
+  echo -e "${RED}${BOLD}${FAIL} failed${RESET}, ${PASS} passed"
+  exit 1
+fi
+echo -e "${GREEN}${BOLD}all ${PASS} tests passed${RESET}"

@@ -1,0 +1,190 @@
+name: Sync mechanism dry run
+
+# Runs the sync the way a merge would, against only what this pull request adds, and
+# asserts what came out.
+#
+# Until this existed, nothing ran scripts/sync-charts on a pull request - the sync job
+# is push-to-main only - so breakage in it was found after merge. rancher/ui-plugin-charts#309
+# rewrote all three sync scripts and ran zero checks; three bugs reached review, and the
+# worst of them did not fail. It printed "repointed" and exited 0 with every endpoint
+# still on the source repository.
+#
+# So the assertion step is the point of this job. Checking the exit code would have
+# missed the only bug here that nobody could see.
+#
+# Scoped per (extension, version), never per extension: sync-charts clones every
+# repository in the manifest unconditionally and harvester-ui-extension alone is 5.3 GB.
+# See scripts/scope-manifest.
+
+on:
+  pull_request:
+    paths:
+      - manifest.json
+      - scripts/**
+      - .github/workflows/sync-mechanism-dry-run.yml
+
+permissions:
+  contents: read
+
+jobs:
+  dry-run:
+    name: Sync a scoped manifest and assert the result
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Need the base commit too, to work out what the manifest gained.
+          fetch-depth: 0
+
+      - name: Configure Git
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+
+      - name: Setup Helm
+        uses: azure/setup-helm@9bc31f4ebc9c6b171d7bfbaa5d006ae7abdb4310 # v5.0.1
+        with:
+          version: v3.12.1
+
+      - name: Test the scoping and the assertions
+        # Seconds, no network. If these are broken the rest of the job is theatre - a
+        # scope that resolves to nothing, or an assertion that asserts nothing, both
+        # report green over a sync nobody checked.
+        shell: bash
+        run: |
+          chmod +x ./scripts/scope-manifest ./scripts/verify-sync-output \
+                   ./scripts/test-scope-manifest ./scripts/test-verify-sync-output \
+                   ./scripts/test-detect-bundle
+          ./scripts/test-scope-manifest
+          ./scripts/test-verify-sync-output
+          ./scripts/test-detect-bundle
+
+      - name: Work out what this PR adds
+        id: scope
+        shell: bash
+        run: |
+          git show "origin/${{ github.base_ref }}:manifest.json" > /tmp/base-manifest.json 2>/dev/null \
+            || echo '{"extensions":{}}' > /tmp/base-manifest.json
+
+          ./scripts/scope-manifest /tmp/base-manifest.json ./manifest.json > /tmp/scoped.json
+
+          if [[ "$(jq '.extensions | length' /tmp/scoped.json)" -eq 0 ]]; then
+            # A pull request that changes the scripts and not the manifest - which is the
+            # case #309 was in. Fixtures come out of the manifest itself rather than
+            # pinning an outside repository, so they cannot go stale.
+            ./scripts/scope-manifest --fixtures /tmp/base-manifest.json ./manifest.json > /tmp/scoped.json
+            echo "from_fixtures=true" >> "$GITHUB_OUTPUT"
+            HEADING="This PR changes no manifest entry, so the sync runs against fixtures"
+          else
+            echo "from_fixtures=false" >> "$GITHUB_OUTPUT"
+            HEADING="Syncing what this PR adds"
+          fi
+
+          {
+            echo "### ${HEADING}"
+            echo ""
+            echo '```'
+            jq -r '.extensions | to_entries[] | "\(.key)  \(.value.versions | join(", "))"' /tmp/scoped.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          jq -r '.extensions | to_entries[] | "  \(.key)  \(.value.versions | join(", "))"' /tmp/scoped.json
+
+      - name: Prepare a scratch workspace
+        shell: bash
+        run: |
+          # Scratch, not the checkout. sync-charts skips any version it finds under
+          # charts/ already, and the checkout has every published version committed - so
+          # run it here and it would correctly decide there is nothing to do.
+          WORK="${RUNNER_TEMP}/dry-run"
+          rm -rf "${WORK}"
+          mkdir -p "${WORK}"
+          cp -R ./scripts "${WORK}/scripts"
+          cp /tmp/scoped.json "${WORK}/manifest.json"
+          chmod +x "${WORK}"/scripts/*
+
+      - name: Run the manifest checks
+        # On a manifest PR these already run, against the same newly added versions, in
+        # sync-mechanism-checks.yml - doing it again here would clone the same repository
+        # a third time for nothing. On a scripts-only PR that job does not fire at all,
+        # and a full-manifest run would find no unsynced version and pass without
+        # checking anything, so this is the only place sync-checks gets exercised.
+        if: steps.scope.outputs.from_fixtures == 'true'
+        shell: bash
+        working-directory: ${{ runner.temp }}/dry-run
+        run: ./scripts/sync-checks
+
+      - name: Sync
+        shell: bash
+        working-directory: ${{ runner.temp }}/dry-run
+        run: ./scripts/sync-charts
+
+      - name: Assert what the sync produced
+        # The step that would have caught #309. Every icon and endpoint has to be served
+        # from the tree the sync just built and resolve to something in it - an endpoint
+        # the rewrite missed renders to the source repository's URL and fails here, even
+        # though the sync exited 0.
+        shell: bash
+        working-directory: ${{ runner.temp }}/dry-run
+        run: ./scripts/verify-sync-output .
+
+      - name: Report what was produced
+        if: success()
+        shell: bash
+        working-directory: ${{ runner.temp }}/dry-run
+        run: |
+          {
+            echo "### Sync output"
+            echo ""
+            echo "| Chart | Endpoint | Archive |"
+            echo "| --- | --- | --- |"
+            for CHART in charts/*/*/; do
+              NAME=$(basename "$(dirname "${CHART}")")
+              VERSION=$(basename "${CHART}")
+              # A bundle renders one UIPlugin per member, so this can be several lines.
+              # Joined with awk rather than `paste -sd '<br>'`, which takes a *set* of
+              # delimiter characters and would cycle through < b r > between them.
+              ENDPOINT=$(helm template verify "${CHART}" \
+                | yq eval -N 'select(.kind == "UIPlugin") | .spec.plugin.endpoint' - \
+                | sed 's@https://raw.githubusercontent.com/[^/]*/[^/]*/[^/]*/@@' \
+                | awk '{ printf "%s%s", (NR > 1 ? "<br>" : ""), $0 } END { print "" }')
+              if [[ -f "extensions/${NAME}/${VERSION}.tgz" ]]; then
+                ARCHIVE="$(du -m "extensions/${NAME}/${VERSION}.tgz" | cut -f1) MB"
+              else
+                ARCHIVE="none"
+              fi
+              echo "| \`${NAME} ${VERSION}\` | \`${ENDPOINT}\` | ${ARCHIVE} |"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Explain a failure
+        if: failure()
+        shell: bash
+        run: |
+          {
+            echo "## Sync mechanism dry run failed"
+            echo ""
+            echo "Which step stopped tells you what kind of problem it is:"
+            echo ""
+            echo "- **Test the scoping and the assertions** - the dry run's own tooling is"
+            echo "  broken. Run \`./scripts/test-scope-manifest\` and"
+            echo "  \`./scripts/test-verify-sync-output\` locally; neither needs the network."
+            echo "- **Run the manifest checks** / **Sync** - a sync script aborted. The log"
+            echo "  names the extension and version it stopped on."
+            echo "- **Assert what the sync produced** - the sync finished, and produced a"
+            echo "  chart whose icon or endpoint is not served from this repository. That is"
+            echo "  the failure mode rancher/ui-plugin-charts#309 shipped: the endpoint"
+            echo "  rewrite did not fire, so installs would fetch the extension's code from"
+            echo "  the source repository while the card comes from here. Check the rewrite"
+            echo "  in \`scripts/sync-charts\`."
+            echo ""
+            echo "To reproduce locally, against one extension rather than the whole manifest:"
+            echo ""
+            echo '```bash'
+            echo "mkdir -p /tmp/dry && cd /tmp/dry && cp -R <repo>/scripts ."
+            echo "./scripts/scope-manifest --fixtures <repo>/manifest.json <repo>/manifest.json > manifest.json"
+            echo "./scripts/sync-charts && ./scripts/verify-sync-output ."
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
