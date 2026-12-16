@@ -5,31 +5,27 @@
 # manifest.json to say so.
 #
 # manifest.json has a `bundle` flag and it still works, but it is a human restating
-# something the artifact already declares, and forgetting it is not a harmless
-# mistake. `sync-charts` runs under `set -e` and dies on the missing templates/cr.yaml
-# with nothing but a sed error to explain itself. `bundle-catalog` does not, so it
-# prints the same error, carries on, and ships a catalog entry whose members still
-# point at the source repository - the air-gapped failure the whole catalog exists to
-# avoid.
+# something the artifact already declares, and forgetting it turns a clear problem
+# into an obscure one. The single-extension path rewrites templates/cr.yaml, which an
+# umbrella chart does not have, so the run dies on
+# `sed: .../templates/cr.yaml: No such file or directory` and leaves whoever is
+# reading the log to work out that the manifest is missing a flag.
 #
-# Two signals, either is enough:
+# One signal, the declared one: `catalog.cattle.io/ui-extensions-bundle-members` in
+# Chart.yaml. rancher/dashboard's build-extensions-bundle writes it unconditionally
+# for every bundle it builds, and has since the first version of that script, so
+# there is no bundle anywhere that predates it. The Extensions screen reads the same
+# annotation to spot an install conflict before anything is installed.
 #
-#   1. catalog.cattle.io/ui-extensions-bundle-members in Chart.yaml. The declared
-#      contract: rancher/dashboard's build-extensions-bundle writes it unconditionally
-#      for every bundle it builds, and the Extensions screen reads it to spot an
-#      install conflict before anything is installed.
-#
-#   2. The umbrella shape - no templates/ of its own, and at least one member chart
-#      vendored under charts/. Covers anything published before the annotation
-#      existed, and is what a bundle structurally *is*.
-#
-# Signal 2 deliberately requires the parent to have no templates/ of its own. A normal
-# extension chart that one day vendors an ordinary Helm dependency keeps its own
-# templates/ and so is not mistaken for a bundle.
+# There is deliberately no structural fallback. "No templates/ of its own, with
+# member charts under charts/" is what a bundle looks like, but inferring from shape
+# would leave two definitions of a bundle to keep in step when the annotation already
+# settles it - and it is the one the builder and the Dashboard both agree on. A chart
+# that somehow has the shape without the annotation is not quietly treated as a
+# bundle; it stops the sync with the message in single_cr_file below.
 #
 # Checked against every chart published in this repository: 168 single extensions,
-# none of which has either signal, and both published security-ui-exts bundles, which
-# have both.
+# none of which carries the annotation.
 
 # is_bundle_chart <chart-dir>
 #
@@ -43,18 +39,7 @@ is_bundle_chart() {
   members=$(yq eval '.annotations."catalog.cattle.io/ui-extensions-bundle-members" // ""' \
     "${chart}/Chart.yaml" 2>/dev/null)
 
-  if [ -n "${members}" ] && [ "${members}" != "null" ]; then
-    return 0
-  fi
-
-  if [ ! -d "${chart}/templates" ]; then
-    local member_chart
-    for member_chart in "${chart}"/charts/*/Chart.yaml; do
-      [ -f "${member_chart}" ] && return 0
-    done
-  fi
-
-  return 1
+  [ -n "${members}" ] && [ "${members}" != "null" ]
 }
 
 # resolve_is_bundle <declared> <chart-dir> <label>
@@ -78,4 +63,34 @@ resolve_is_bundle() {
   fi
 
   echo "false"
+}
+
+# single_cr_file <chart-dir> <label>
+#
+# Echoes the templates/cr.yaml every single-extension chart carries, or explains why
+# there isn't one and returns 1. Callers must use `|| exit 1`: bundle-catalog does not
+# run under `set -e` for its first extension (the first icon download turns it on and
+# it stays on), so an unchecked failure there carries on and ships whatever it has.
+#
+# Without this the same situation is a bare sed error about a missing file, which says
+# nothing about the manifest entry that caused it.
+single_cr_file() {
+  local chart="$1" label="$2" cr="$1/templates/cr.yaml"
+
+  if [ -f "${cr}" ]; then
+    echo "${cr}"
+    return 0
+  fi
+
+  echo >&2 "❌ ${label}: no templates/cr.yaml, so there is no UIPlugin to repoint"
+  if [ -d "${chart}/charts" ]; then
+    echo >&2 "     It has charts vendored under charts/, so this looks like a bundle whose"
+    echo >&2 "     catalog.cattle.io/ui-extensions-bundle-members annotation is missing."
+    echo >&2 "     Either republish it with build-extensions-bundle, or set \"bundle\": true"
+    echo >&2 "     on its manifest.json entry."
+  else
+    echo >&2 "     Check what the source repository published for this version."
+  fi
+
+  return 1
 }

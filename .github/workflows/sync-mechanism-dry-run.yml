@@ -126,9 +126,14 @@ jobs:
         # from the tree the sync just built and resolve to something in it - an endpoint
         # the rewrite missed renders to the source repository's URL and fails here, even
         # though the sync exited 0.
+        #
+        # --expect is the other half: the workspace manifest is exactly what this run was
+        # asked to sync, so anything in it that is not in the tree afterwards is a version
+        # that quietly never arrived. Without it a run that produced one chart out of
+        # three still passes, because every chart it did produce is fine.
         shell: bash
         working-directory: ${{ runner.temp }}/dry-run
-        run: ./scripts/verify-sync-output .
+        run: ./scripts/verify-sync-output --expect manifest.json .
 
       - name: Report what was produced
         if: success()

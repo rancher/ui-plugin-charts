@@ -183,7 +183,9 @@ do
           echo "       - repointed ${MEMBER} ${MEMBER_VERSION}"
         done
       else
-        CR_FILE=./charts/${NAME}/${VERSION}/templates/cr.yaml
+        # Fails with an explanation rather than a bare sed error when the chart has no
+        # cr.yaml - which is what an undeclared bundle looks like from here.
+        CR_FILE=$(single_cr_file "./charts/${NAME}/${VERSION}" "${NAME} ${VERSION}") || exit 1
         ENDPOINT=https://raw.githubusercontent.com/${REPOSITORY}/${BRANCH}/extensions/${NAME}/${VERSION}
         sed -i.bak -e 's@endpoint:.*@endpoint: '"$ENDPOINT"'@' ${CR_FILE}
         rm -f ${CR_FILE}.bak

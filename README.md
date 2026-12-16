@@ -126,8 +126,15 @@ Optional properties
 ## Bundled extensions
 
 A **bundle** is a Helm umbrella chart with several extensions vendored inside it — one card, one version,
-one install, instead of three of each. `security-ui-exts` is the worked example upstream: it ships
-`vulnerability-scanner` and `runtime-enforcer` together.
+one install, instead of three of each.
+
+> **Nothing is bundled here yet.** No entry in `manifest.json` sets `bundle: true`, and no repository this
+> one syncs from currently publishes a bundle chart — `rancher/security-ui-exts`, which built one while the
+> feature was being developed, publishes only its members today. The examples below use `security-ui-exts`
+> with `vulnerability-scanner` and `runtime-enforcer` because that is the shape the tooling was written and
+> tested against; take them as illustrations, not as something you can sync as written. The offline
+> fixtures in `scripts/test-verify-sync-output` and `scripts/test-detect-bundle` are the real coverage
+> until a bundle is listed.
 
 Nothing about a bundle is decided here. It is declared in the **extension repository's** root `package.json`,
 under `rancher.bundles[]`, and released with a `bundle-<name>-<version>` tag — see
@@ -162,7 +169,9 @@ catalog image keeps a bundle's copy of a member nested inside the bundle's own d
 
 ### How a bundle is laid out
 
-What the source repository publishes, and therefore what gets synced:
+What a repository that publishes a bundle lays out on its `gh-pages` branch, and therefore what gets
+synced — the umbrella chart sits beside the member charts rather than replacing them, so a repository can
+publish both:
 
 ```
 charts/security-ui-exts/1.0.1/                      <- umbrella: no templates/ of its own
@@ -189,8 +198,17 @@ $ helm template security-ui-exts charts/security-ui-exts/1.0.1
 | `sync-charts` | rebuilds each member's endpoints from the member's own identity and fails if the assets are missing, instead of rewriting the single `templates/cr.yaml`. Skips the `plugin/package.json` icon rewrite — a bundle has none at that level |
 | `sync-checks` | skips the `plugin/package.json` description and version checks for the same reason; `Chart.yaml`, README and icon are still checked |
 | `bundle-catalog` | gives the bundle its own `img/` directory, blanks each member's `compressedEndpoint`, and nests members under `<bundle>-<version>/<member>-<member-version>` |
-| `patch-extensions` | no bundle handling, and none needed — it patches the umbrella's card metadata, which is the right level. It does not reach members |
+| `patch-extensions` | no bundle handling. It patches the umbrella's `Chart.yaml` and never reaches members — see the caveat below |
 | `detect-bundle.sh` | sourced by the first three; decides per version whether the chart is a bundle, so none of them has to take the manifest's word for it |
+
+> **`patch-extensions` and `prime-only` on a bundle.** Patching the umbrella is enough for the catalog gate:
+> `isSupportedChartVersion` reads the chart version's annotations, so a Prime-only umbrella cannot be
+> installed from the Extensions screen on a community Rancher. It is **not** enough for the load-time gate.
+> That one reads the annotation off the `UIPlugin` resource, and a bundle's `UIPlugin`s are rendered by its
+> members from their own metadata, so a member that is Prime-only in its own right loses that gating once it
+> is inside a bundle. Nothing in this repository can fix that — the members' metadata is fixed when the
+> bundle is built — so when a bundle of Prime-only extensions is first listed, check its own annotations
+> carry `prime-only` and raise the member side upstream.
 
 ### Forgetting the flag is survivable, but still set it
 
@@ -202,22 +220,25 @@ it. `scripts/detect-bundle.sh` settles it per version, from the chart, and warns
    Add "bundle": true to its manifest entry; the dry run's fixtures rely on it.
 ```
 
-Two signals, either is enough:
-
-1. **`catalog.cattle.io/ui-extensions-bundle-members` in `Chart.yaml`** — the declared contract.
-   `build-extensions-bundle` writes it unconditionally for every bundle, and the Extensions screen reads it to
-   spot an install conflict before anything is installed.
-2. **The umbrella shape** — no `templates/` of its own, and at least one member chart vendored under
-   `charts/`. Covers a bundle published before the annotation existed.
+One signal: **`catalog.cattle.io/ui-extensions-bundle-members` in `Chart.yaml`**. `build-extensions-bundle`
+has written it unconditionally for every bundle since the first version of that script, so no bundle exists
+without it, and the Extensions screen reads the same annotation to spot an install conflict before anything is
+installed. The umbrella *shape* — no `templates/` of its own, members under `charts/` — is what a bundle
+structurally is, but inferring from it would mean two definitions to keep in step when the annotation already
+settles it, so it is deliberately not a second signal.
 
 Detection only ever turns the flag **on**. An entry that says `bundle: true` behaves exactly as before, so a
 chart can never be read as something other than what the manifest declared.
 
-Why it is worth detecting rather than trusting the manifest: `sync-charts` runs under `set -e` and used to die
-with nothing but `sed: .../templates/cr.yaml: No such file or directory` to explain itself. **`bundle-catalog`
-does not run under `set -e`**, so the same mistake there printed that line, carried on, and shipped a catalog
-image whose members still pointed at `raw.githubusercontent.com` — the air-gapped failure the catalog exists
-to avoid. Both are verified in `scripts/test-detect-bundle`.
+Why detect rather than just trust the manifest: forgetting the flag does not corrupt anything — it stops the
+run, in both scripts. `sync-charts` is under `set -e` throughout; `bundle-catalog` is not, but its first icon
+download turns `set -e` on and it stays on, and the single-extension path checks its own failures with
+`|| exit 1` so the first extension it processes is covered too. What detection buys is the message. Without it
+the whole explanation was `sed: .../templates/cr.yaml: No such file or directory`, which says nothing about
+the manifest entry that caused it.
+
+`scripts/test-detect-bundle` tests the detection functions in isolation. It does not run either sync script,
+so it is the dry run in `.github/workflows/sync-mechanism-dry-run.yml` that covers how they behave.
 
 **Still set the flag.** It is self-documenting in the manifest, and the dry run's fixture rule
 (`scope-manifest --fixtures`) selects a bundle by `bundle == true` — it reads the manifest, not charts, so an
@@ -231,14 +252,20 @@ bundle — so the bundle's range should be the intersection of its members'.
 
 ### Trying one locally
 
+Point it at a `gh-pages` branch that really does publish an umbrella chart under
+`charts/<bundle>/<version>` — as above, none of the repositories in `manifest.json` does today, so this needs
+a branch you have built yourself with `build-extensions-bundle`:
+
 ```bash
 mkdir -p /tmp/bundle && cd /tmp/bundle && cp -R <repo>/scripts .
 cat > manifest.json <<'EOF'
-{"extensions":{"security-ui-exts":{"repo":"<org>/security-ui-exts","branch":"gh-pages",
-  "bundle":true,"versions":["1.0.1"]}}}
+{"extensions":{"<bundle>":{"repo":"<org>/<repo>","branch":"gh-pages",
+  "bundle":true,"versions":["<version>"]}}}
 EOF
-./scripts/sync-charts && ./scripts/verify-sync-output .
+./scripts/sync-charts && ./scripts/verify-sync-output --expect manifest.json .
 ```
+
+Leave `bundle: true` out to see the detection path instead: it warns, carries on, and produces the same tree.
 
 ## Prime-only extensions
 
@@ -415,6 +442,16 @@ So `scripts/verify-sync-output` reads the charts **rendered**, as a cluster woul
 endpoint to be served from the tree the sync just built and to resolve to something in it. Checking the exit
 code alone would wave that straight through.
 
+Three things are asserted, and each closes a hole the others leave:
+
+* **The chart directory** — every icon resolves to a non-empty file, every endpoint to a non-empty
+  directory, and all of them under this repository's prefix.
+* **The packaged chart** beside it under `assets/`, which is the artefact Rancher actually installs. It
+  matches the directory today because both scripts package after patching; this is what keeps it that way.
+* **With `--expect <manifest>`, that everything asked for arrived.** The loop can only judge what it finds,
+  so a version that silently never reached the tree is invisible to it — every chart that *did* arrive is
+  fine, and the job goes green over a sync that produced half of what it should have.
+
 Everything it runs, runs locally too:
 
 ```bash
@@ -424,10 +461,12 @@ Everything it runs, runs locally too:
 
 # assert a tree a sync produced
 ./scripts/verify-sync-output <root>
+./scripts/verify-sync-output --expect <manifest> <root>
 
-# unit tests for both — no network, a second or two
+# unit tests — no network, a second or two
 ./scripts/test-scope-manifest
 ./scripts/test-verify-sync-output
+./scripts/test-detect-bundle
 ```
 
 To reproduce the whole job against one extension:
@@ -435,7 +474,7 @@ To reproduce the whole job against one extension:
 ```bash
 mkdir -p /tmp/dry && cd /tmp/dry && cp -R <repo>/scripts .
 ./scripts/scope-manifest --fixtures <repo>/manifest.json <repo>/manifest.json > manifest.json
-./scripts/sync-charts && ./scripts/verify-sync-output .
+./scripts/sync-charts && ./scripts/verify-sync-output --expect manifest.json .
 ```
 
 One gap to know about: **CI does not exercise the bundle code paths**, because `manifest.json` has no
@@ -454,9 +493,19 @@ It then runs the same `scripts/verify-sync-output` against the tree the image wa
 in-cluster service URL as the expected prefix, and reports the assembled size into the PR summary:
 
 ```bash
+./scripts/catalog-versions --format json \
+  | jq '{ extensions: (to_entries | map({ key: .key, value: { versions: .value } }) | from_entries) }' \
+  > /tmp/expected-catalog.json
+
 ./scripts/verify-sync-output --charts tmp/_container --tree tmp/container \
+  --expect /tmp/expected-catalog.json \
   --prefix http://ui-plugin-catalog-svc.cattle-ui-plugin-system:8080
 ```
+
+The `--expect` list comes from `catalog-versions`, the same resolver the build used, so a version the build
+was asked for and quietly failed to copy fails here instead of shipping as a gap. That matters more in this
+script than in `sync-charts`: `bundle-catalog` is not under `set -e` until its first icon download, so a
+failure in the first extension it processes carries on.
 
 A catalog image can build perfectly and still be useless air-gapped, if what is in it points back out at
 GitHub. `--dry-run` keeps its workspace for exactly this reason; a real release still cleans up.

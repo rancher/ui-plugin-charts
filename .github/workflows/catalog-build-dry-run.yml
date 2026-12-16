@@ -73,12 +73,25 @@ jobs:
         # Charts and served tree are two different directories - bundle-catalog patches
         # charts under tmp/_container and assembles what the image serves under tmp/container.
         # --dry-run keeps both.
+        #
+        # --expect covers the other direction. The loop over the tree can only judge what
+        # it finds, and this script is not under `set -e` until its first icon download,
+        # so a copy that fails on the first extension it processes carries on and the
+        # image is assembled without it. Every chart that did make it is then perfectly
+        # fine, and the assertion passes over a catalog that is quietly missing a version.
         shell: bash
         run: |
-          chmod +x ./scripts/verify-sync-output
+          chmod +x ./scripts/verify-sync-output ./scripts/catalog-versions
+
+          # What bundle-catalog was asked to ship, by the same resolver it used.
+          ./scripts/catalog-versions --format json \
+            | jq '{ extensions: (to_entries | map({ key: .key, value: { versions: .value } }) | from_entries) }' \
+            > "${RUNNER_TEMP}/expected-catalog.json"
+
           ./scripts/verify-sync-output \
             --charts tmp/_container \
             --tree tmp/container \
+            --expect "${RUNNER_TEMP}/expected-catalog.json" \
             --prefix http://ui-plugin-catalog-svc.cattle-ui-plugin-system:8080
 
       - name: Record image size

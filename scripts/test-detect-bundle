@@ -4,10 +4,14 @@ set -uo pipefail
 # ------------------------------------------------------------------------------
 # Unit tests for scripts/detect-bundle.sh.
 #
-# Getting this wrong in either direction is expensive. A bundle read as a single
-# extension ships a catalog image whose members still point at the source repository,
-# silently, because bundle-catalog does not run under `set -e`. A single extension
-# read as a bundle aborts the sync on a member chart that is not there.
+# Getting this wrong in either direction stops a sync. A bundle read as a single
+# extension looks for a templates/cr.yaml that an umbrella chart does not have; a
+# single extension read as a bundle looks for member charts that are not there.
+#
+# These test the two functions in isolation. They do not run sync-charts or
+# bundle-catalog, so they say nothing about how either script behaves when detection
+# gets it wrong - that is what the dry run in .github/workflows/sync-mechanism-dry-run.yml
+# is for.
 #
 #   ./scripts/test-detect-bundle
 # ------------------------------------------------------------------------------
@@ -73,7 +77,7 @@ annotate() {
 echo -e "${BOLD}detect-bundle${RESET}"
 echo ""
 
-# --- signal 1: the declared contract ------------------------------------------
+# --- the declared contract, and nothing else ----------------------------------
 #
 # rancher/dashboard's build-extensions-bundle writes this annotation unconditionally
 # for every bundle it builds, and the Extensions screen reads it to spot an install
@@ -90,20 +94,19 @@ annotate annotated-with-templates "member-a"
 expect "the annotation wins even when the chart has its own templates" true \
   "$(detect annotated-with-templates)"
 
-# --- signal 2: the umbrella shape ---------------------------------------------
-#
-# Covers a bundle published before the annotation existed.
-
+# Shape is deliberately not a second signal. Every bundle in existence was built by
+# build-extensions-bundle and therefore carries the annotation, so inferring from
+# shape would only add a second definition to keep in step. A chart that has the shape
+# and not the annotation is something nobody published on purpose, and is better
+# stopped by single_cr_file below than quietly guessed at.
 umbrella shaped
-expect "an umbrella with vendored members and no templates is a bundle" true "$(detect shaped)"
+expect "the umbrella shape alone is not enough" false "$(detect shaped)"
 
 # --- the false positives that matter ------------------------------------------
 
 single plain
 expect "a normal extension chart is not a bundle" false "$(detect plain)"
 
-# A chart that takes an ordinary Helm dependency keeps its own templates/, which is
-# what stops the shape test claiming it.
 single with-dependency
 mkdir -p "${TMP}/with-dependency/charts/some-library"
 printf 'apiVersion: v2\nname: some-library\nversion: 1.0.0\n' \
@@ -119,6 +122,11 @@ expect "a chart directory that does not exist is not a bundle" false "$(detect n
 
 mkdir -p "${TMP}/no-chart-yaml"
 expect "a directory with no Chart.yaml is not a bundle" false "$(detect no-chart-yaml)"
+
+# An annotation that is present but empty says nothing, and must not be read as yes.
+umbrella empty-annotation
+annotate empty-annotation ""
+expect "an empty bundle-members annotation is not a bundle" false "$(detect empty-annotation)"
 
 # --- resolve_is_bundle: the manifest flag stays an override -------------------
 
@@ -156,6 +164,36 @@ expect "the warning names the entry and says what to do" "yes" \
 
 expect "nothing is warned when the manifest already said so" "" \
   "$(resolve_is_bundle true "${TMP}/annotated" "b 1.0.0" 2>&1 >/dev/null)"
+
+# --- single_cr_file: what the single-extension path rewrites ------------------
+#
+# Callers use `|| exit 1`, so the return code is what stops the run. bundle-catalog
+# in particular is not under `set -e` for the first extension it processes.
+
+expect "a single extension yields its cr.yaml" "${TMP}/plain/templates/cr.yaml" \
+  "$(single_cr_file "${TMP}/plain" "x 1.0.0" 2>/dev/null)"
+
+expect "a chart with no cr.yaml fails" "1" \
+  "$(single_cr_file "${TMP}/shaped" "b 1.0.0" >/dev/null 2>&1; echo $?)"
+
+expect "nothing is echoed on stdout when it fails" "" \
+  "$(single_cr_file "${TMP}/shaped" "b 1.0.0" 2>/dev/null)"
+
+# The whole reason this function exists rather than letting sed fail: the message has
+# to point at the manifest entry, not at a missing file.
+CR_ERROR=$(single_cr_file "${TMP}/shaped" "b 1.0.0" 2>&1 >/dev/null)
+mentions_bundle() { grep -q 'bundle' <<< "${CR_ERROR}"; }
+names_the_chart() { grep -q 'b 1\.0\.0' <<< "${CR_ERROR}"; }
+expect "an undeclared bundle is explained, not just reported missing" "yes" \
+  "$(mentions_bundle && names_the_chart && echo yes || echo no)"
+
+# A chart with neither cr.yaml nor members is a different problem, and must not be
+# described as a bundle.
+mkdir -p "${TMP}/hollow"
+printf 'apiVersion: v2\nname: x\nversion: 1.0.0\n' > "${TMP}/hollow/Chart.yaml"
+HOLLOW_ERROR=$(single_cr_file "${TMP}/hollow" "x 1.0.0" 2>&1 >/dev/null)
+expect "a chart with nothing in it is not blamed on a missing bundle flag" "no" \
+  "$(grep -q 'bundle' <<< "${HOLLOW_ERROR}" && echo yes || echo no)"
 
 # --- summary ------------------------------------------------------------------
 #

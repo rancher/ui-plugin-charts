@@ -9,6 +9,12 @@ set -uo pipefail
 # a job that only checks the exit code would have passed it. These tests are what stop
 # the assertions themselves quietly becoming a no-op.
 #
+# Every branch in verify-sync-output has a case here, and several of them exist
+# because removing the branch did not fail anything: a tree with more than one chart,
+# a chart that renders no UIPlugin, a packaged archive that disagrees with the
+# directory it came from. A test suite that passes with the check deleted is not
+# covering the check.
+#
 # Fixtures are built here rather than synced, so this runs offline in a second and can
 # cover the bundle shape, which no live run can: the manifest has no bundle in it and
 # the security-ui-exts chart no longer exists upstream.
@@ -32,7 +38,7 @@ FAIL=0
 TMP=$(mktemp -d)
 trap 'rm -rf "${TMP}"' EXIT
 
-for TOOL in helm yq; do
+for TOOL in helm yq jq; do
   if ! command -v "${TOOL}" > /dev/null 2>&1; then
     echo "${TOOL} is required to run these tests"
     exit 1
@@ -114,6 +120,25 @@ values_yaml() {
   } > "$1/values.yaml"
 }
 
+# package <root> <name> <version>
+#
+# What sync-charts and bundle-catalog both do once patching is finished, and what
+# Rancher actually installs. Always the last thing a fixture does, so an archive
+# built here agrees with the directory beside it unless a test goes out of its way
+# to make it disagree.
+package() {
+  local root="$1" name="$2" version="$3"
+  mkdir -p "${root}/assets/${name}"
+  helm package "${root}/charts/${name}/${version}" -d "${root}/assets/${name}" > /dev/null
+}
+
+# served <dir> - an endpoint resolves to a directory of extension assets, never to an
+# empty one. The real tree always has the built plugin in it.
+served() {
+  mkdir -p "$1"
+  echo '{ "name": "fixture" }' > "$1/package.json"
+}
+
 # single <root> <name> <version> <endpoint> <compressed> <icon>
 #
 # A single extension as sync-charts leaves it, plus the files in the tree that its
@@ -126,12 +151,15 @@ single() {
   cr_yaml "${chart}"
   values_yaml "${chart}" "${endpoint}" "${compressed}"
 
-  mkdir -p "${root}/extensions/${name}/${version}" "${root}/icons/${name}"
+  served "${root}/extensions/${name}/${version}"
+  mkdir -p "${root}/icons/${name}"
   echo "x" > "${root}/extensions/${name}/${version}.tgz"
   echo "<svg/>" > "${root}/icons/${name}/${version}-icon.svg"
+
+  package "${root}" "${name}" "${version}"
 }
 
-# bundle <root> <name> <version> <icon> <member>:<member-version>:<endpoint>:<compressed> ...
+# bundle <root> <name> <version> <icon> <member>|<member-version>|<endpoint>|<compressed> ...
 #
 # A bundle has no templates of its own - every UIPlugin comes from a vendored member
 # under charts/, each carrying its own endpoints in its own values.yaml.
@@ -151,9 +179,11 @@ bundle() {
     cr_yaml "${chart}/charts/${member}"
     values_yaml "${chart}/charts/${member}" "${endpoint}" "${compressed}"
 
-    mkdir -p "${root}/extensions/${name}/${version}/${member}/${mversion}"
+    served "${root}/extensions/${name}/${version}/${member}/${mversion}"
     echo "x" > "${root}/extensions/${name}/${version}/${member}/${mversion}.tgz"
   done
+
+  package "${root}" "${name}" "${version}"
 }
 
 echo -e "${BOLD}verify-sync-output${RESET}"
@@ -210,6 +240,36 @@ single "${DANGLING}" locales 0.1.3 \
 expect_fail "an endpoint under our prefix that is not in the tree is caught" \
   "is not in the tree" "${DANGLING}"
 
+# An endpoint has to resolve to a directory with the built extension in it. An empty
+# one means nothing was copied across, and the extension fails to load with a 404 per
+# file rather than anything that points back here.
+HOLLOW="${TMP}/hollow"
+single "${HOLLOW}" locales 0.1.3 \
+  "${PREFIX}/extensions/locales/0.1.3" \
+  "${PREFIX}/extensions/locales/0.1.3.tgz" \
+  "${PREFIX}/icons/locales/0.1.3-icon.svg"
+rm -f "${HOLLOW}/extensions/locales/0.1.3/package.json"
+
+expect_fail "an endpoint resolving to an empty directory is caught" \
+  "is in the tree but empty" "${HOLLOW}"
+
+# --- an empty endpoint --------------------------------------------------------
+#
+# Regression test for the field splitting. The two URLs used to be read with
+# IFS=$'\t', and tab is IFS whitespace, so bash collapsed the run of tabs an empty
+# endpoint leaves behind: the archive URL slid into the endpoint variable, got
+# checked as a perfectly good endpoint, and "endpoint: empty" only ever fired when
+# *both* were blank.
+
+NOENDPOINT="${TMP}/noendpoint"
+single "${NOENDPOINT}" locales 0.1.3 \
+  "" \
+  "${PREFIX}/extensions/locales/0.1.3.tgz" \
+  "${PREFIX}/icons/locales/0.1.3-icon.svg"
+
+expect_fail "an empty endpoint is caught even when compressedEndpoint is set" \
+  "endpoint: empty" "${NOENDPOINT}"
+
 # --- the icon -----------------------------------------------------------------
 
 NOICON="${TMP}/noicon"
@@ -230,6 +290,38 @@ single "${BADICON}" locales 0.1.3 \
 expect_fail "an icon that was never downloaded is caught" \
   "is not in the tree" "${BADICON}"
 
+# The icon has to be a file that exists, which is not the same as a path that exists.
+# When an icon download fails, bundle-catalog falls back to the first entry of the
+# icon directory - and on an empty directory that is the empty string, leaving an
+# icon URL that ends at the folder.
+FOLDERICON="${TMP}/foldericon"
+single "${FOLDERICON}" locales 0.1.3 \
+  "${PREFIX}/extensions/locales/0.1.3" \
+  "${PREFIX}/extensions/locales/0.1.3.tgz" \
+  "${PREFIX}/icons/locales"
+
+expect_fail "an icon URL that stops at a directory is caught" \
+  "is a directory, not a file" "${FOLDERICON}"
+
+SLASHICON="${TMP}/slashicon"
+single "${SLASHICON}" locales 0.1.3 \
+  "${PREFIX}/extensions/locales/0.1.3" \
+  "${PREFIX}/extensions/locales/0.1.3.tgz" \
+  "${PREFIX}/icons/locales/"
+
+expect_fail "an icon URL ending in a slash is caught" \
+  "names no file" "${SLASHICON}"
+
+EMPTYICON="${TMP}/emptyicon"
+single "${EMPTYICON}" locales 0.1.3 \
+  "${PREFIX}/extensions/locales/0.1.3" \
+  "${PREFIX}/extensions/locales/0.1.3.tgz" \
+  "${PREFIX}/icons/locales/0.1.3-icon.svg"
+: > "${EMPTYICON}/icons/locales/0.1.3-icon.svg"
+
+expect_fail "an icon file that downloaded as zero bytes is caught" \
+  "is in the tree but empty" "${EMPTYICON}"
+
 # --- an empty compressedEndpoint is correct, not a failure --------------------
 #
 # The catalog image blanks it deliberately: it serves the uncompressed tree from an
@@ -243,6 +335,109 @@ single "${BLANK}" locales 0.1.3 \
   "${PREFIX}/icons/locales/0.1.3-icon.svg"
 
 expect_pass "a blank compressedEndpoint is allowed" "${BLANK}"
+
+# --- a chart that renders nothing ---------------------------------------------
+#
+# A chart can render cleanly and produce no UIPlugin at all - a bundle whose members
+# were not vendored in, or a templates/ that got emptied. There is then no endpoint
+# to be wrong, so every other check in the loop has nothing to say about it.
+
+NOPLUGIN="${TMP}/noplugin"
+single "${NOPLUGIN}" locales 0.1.3 \
+  "${PREFIX}/extensions/locales/0.1.3" \
+  "${PREFIX}/extensions/locales/0.1.3.tgz" \
+  "${PREFIX}/icons/locales/0.1.3-icon.svg"
+cat > "${NOPLUGIN}/charts/locales/0.1.3/templates/cr.yaml" <<'EOF'
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: not-a-uiplugin
+EOF
+package "${NOPLUGIN}" locales 0.1.3
+
+expect_fail "a chart that renders no UIPlugin is caught" \
+  "renders no UIPlugin" "${NOPLUGIN}"
+
+# --- the packaged chart, which is the artefact that gets installed ------------
+#
+# Everything else reads the chart directory. Rancher installs the archive under
+# assets/, and the directory is only what it was built from.
+
+NOPACKAGE="${TMP}/nopackage"
+single "${NOPACKAGE}" locales 0.1.3 \
+  "${PREFIX}/extensions/locales/0.1.3" \
+  "${PREFIX}/extensions/locales/0.1.3.tgz" \
+  "${PREFIX}/icons/locales/0.1.3-icon.svg"
+rm -f "${NOPACKAGE}/assets/locales/locales-0.1.3.tgz"
+
+expect_fail "a chart that was never packaged is caught" \
+  "no packaged chart" "${NOPACKAGE}"
+
+# Packaging happens after patching in both scripts, so these agree today. Reorder
+# those two steps and the directory looks perfect while the archive everyone installs
+# still points at the source repository - which is #309 again, one level down.
+#
+# Built clean and packaged, then the endpoint rewrite is applied to the directory
+# afterwards. Everything read from the directory is correct; the archive still has
+# the source repository's URL in it.
+STALE="${TMP}/stale"
+single "${STALE}" locales 0.1.3 \
+  "https://raw.githubusercontent.com/rancher/ui-locales/gh-pages/extensions/locales/0.1.3" \
+  "${PREFIX}/extensions/locales/0.1.3.tgz" \
+  "${PREFIX}/icons/locales/0.1.3-icon.svg"
+values_yaml "${STALE}/charts/locales/0.1.3" \
+  "${PREFIX}/extensions/locales/0.1.3" \
+  "${PREFIX}/extensions/locales/0.1.3.tgz"
+
+expect_fail "a packaged chart that disagrees with its directory is caught" \
+  "does not match the chart directory" "${STALE}"
+
+# --- more than one chart in the tree ------------------------------------------
+#
+# The loop has to judge every chart, and a pass later on must not clear a failure
+# earlier on. Both of those held with the loop short-circuiting after the first
+# chart, because no fixture had a second one.
+
+TWO_GOOD="${TMP}/two-good"
+single "${TWO_GOOD}" locales 0.1.3 \
+  "${PREFIX}/extensions/locales/0.1.3" \
+  "${PREFIX}/extensions/locales/0.1.3.tgz" \
+  "${PREFIX}/icons/locales/0.1.3-icon.svg"
+single "${TWO_GOOD}" kubewarden 1.2.3 \
+  "${PREFIX}/extensions/kubewarden/1.2.3" \
+  "${PREFIX}/extensions/kubewarden/1.2.3.tgz" \
+  "${PREFIX}/icons/kubewarden/1.2.3-icon.svg"
+
+expect_pass "two clean charts pass" "${TWO_GOOD}"
+
+# Alphabetically second, so the first chart is clean and only a loop that keeps going
+# finds this.
+SECOND_BAD="${TMP}/second-bad"
+single "${SECOND_BAD}" kubewarden 1.2.3 \
+  "${PREFIX}/extensions/kubewarden/1.2.3" \
+  "${PREFIX}/extensions/kubewarden/1.2.3.tgz" \
+  "${PREFIX}/icons/kubewarden/1.2.3-icon.svg"
+single "${SECOND_BAD}" locales 0.1.3 \
+  "https://raw.githubusercontent.com/rancher/ui-locales/gh-pages/extensions/locales/0.1.3" \
+  "${PREFIX}/extensions/locales/0.1.3.tgz" \
+  "${PREFIX}/icons/locales/0.1.3-icon.svg"
+
+expect_fail "a bad second chart is caught after a clean first one" \
+  "not served from this tree" "${SECOND_BAD}"
+
+# The other direction: a good chart after a bad one must not reset the verdict.
+FIRST_BAD="${TMP}/first-bad"
+single "${FIRST_BAD}" kubewarden 1.2.3 \
+  "https://raw.githubusercontent.com/rancher/kubewarden-ui/gh-pages/extensions/kubewarden/1.2.3" \
+  "${PREFIX}/extensions/kubewarden/1.2.3.tgz" \
+  "${PREFIX}/icons/kubewarden/1.2.3-icon.svg"
+single "${FIRST_BAD}" locales 0.1.3 \
+  "${PREFIX}/extensions/locales/0.1.3" \
+  "${PREFIX}/extensions/locales/0.1.3.tgz" \
+  "${PREFIX}/icons/locales/0.1.3-icon.svg"
+
+expect_fail "a clean later chart does not clear an earlier failure" \
+  "not served from this tree" "${FIRST_BAD}"
 
 # --- bundles ------------------------------------------------------------------
 #
@@ -281,6 +476,7 @@ chart_yaml "${CAT_CHARTS}/charts/locales/0.1.3" locales 0.1.3 \
   "${CATALOG_PREFIX}/plugin/locales-0.1.3/plugin/img/copy-app-icon-locales.svg"
 cr_yaml "${CAT_CHARTS}/charts/locales/0.1.3"
 values_yaml "${CAT_CHARTS}/charts/locales/0.1.3" "${CATALOG_PREFIX}/plugin/locales-0.1.3" ""
+package "${CAT_CHARTS}" locales 0.1.3
 
 mkdir -p "${CAT_TREE}/plugin/locales-0.1.3/plugin/img"
 echo "<svg/>" > "${CAT_TREE}/plugin/locales-0.1.3/plugin/img/copy-app-icon-locales.svg"
@@ -313,6 +509,45 @@ echo '{{ this is not valid' >> "${BROKEN}/charts/locales/0.1.3/templates/cr.yaml
 
 expect_fail "a chart that does not render is caught" \
   "does not render" "${BROKEN}"
+
+# --- what was asked for has to be what arrived --------------------------------
+#
+# Everything above judges what is in the tree. Nothing in it notices a version that
+# was supposed to be synced and never turned up - the tree simply has one chart fewer,
+# and every chart in it is fine.
+
+EXPECT_OK="${TMP}/expect-ok.json"
+cat > "${EXPECT_OK}" <<'EOF'
+{ "extensions": { "locales": { "versions": ["0.1.3"] } } }
+EOF
+
+expect_pass "a tree holding everything the manifest asked for passes" \
+  --expect "${EXPECT_OK}" "${GOOD}"
+
+EXPECT_MISSING="${TMP}/expect-missing.json"
+cat > "${EXPECT_MISSING}" <<'EOF'
+{ "extensions": { "locales": { "versions": ["0.1.3", "0.1.4"] } } }
+EOF
+
+expect_fail "a version that was asked for and never arrived is caught" \
+  "never reached the tree" --expect "${EXPECT_MISSING}" "${GOOD}"
+
+EXPECT_OTHER="${TMP}/expect-other.json"
+cat > "${EXPECT_OTHER}" <<'EOF'
+{ "extensions": { "kubewarden": { "versions": ["1.2.3"] } } }
+EOF
+
+expect_fail "a tree full of the wrong charts does not pass as a sync" \
+  "never reached the tree" --expect "${EXPECT_OTHER}" "${GOOD}"
+
+EXPECT_EMPTY="${TMP}/expect-empty.json"
+echo '{ "extensions": {} }' > "${EXPECT_EMPTY}"
+
+expect_fail "an empty expectation is a broken scope, not a pass" \
+  "asks for nothing" --expect "${EXPECT_EMPTY}" "${GOOD}"
+
+expect_fail "an --expect manifest that is not there is caught" \
+  "does not exist" --expect "${TMP}/nope.json" "${GOOD}"
 
 # --- summary ------------------------------------------------------------------
 #
