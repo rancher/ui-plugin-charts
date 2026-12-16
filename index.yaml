@@ -14,7 +14,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 1.1.0
-    created: "2026-12-16T13:27:38.278423464Z"
+    created: "2026-12-16T23:28:15.416890406Z"
     description: Provisions and manages Alibaba Cloud (ACK) clusters for integrated
       cloud resource management
     digest: e64618000df80e358703c7c5cceaeb3a3d415b2b3055908cea92884181ee6429
@@ -37,7 +37,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 1.0.2
-    created: "2026-12-16T13:27:38.278185927Z"
+    created: "2026-12-16T23:28:15.416711886Z"
     description: Create Alibaba Cloud clusters in Rancher
     digest: f1380896d7cf7a6ee73cd86baecdfe2d15ce8fff4b575d26ad6230f57d78bc77
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/ali/1.0.2-alibaba.svg
@@ -59,7 +59,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 1.0.1
-    created: "2026-12-16T13:27:38.277947367Z"
+    created: "2026-12-16T23:28:15.416544484Z"
     description: Create Alibaba Cloud clusters in Rancher
     digest: 0dfb4b1956b0f4cceee5ad2ff8ed12492c20b55a94a9964e0f7c2ac2217e2fcf
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/ali/1.0.1-alibaba.svg
@@ -81,7 +81,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 1.0.0
-    created: "2026-12-16T13:27:38.277707636Z"
+    created: "2026-12-16T23:28:15.416374066Z"
     description: Create Alibaba Cloud clusters in Rancher
     digest: 3f4059f7b22498885e40f4b200f5c078962cb9a8e42bbb6399102cc7efa33deb
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/ali/1.0.0-alibaba.svg
@@ -104,8 +104,32 @@ entries:
       catalog.cattle.io/ui-component: plugins
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
+    appVersion: 0.0.2
+    created: "2026-12-16T23:28:15.417239395Z"
+    description: Provisions and manages Kubernetes clusters on AWS through Cluster
+      API Provider AWS (CAPA)
+    digest: edcc80e4d9c78ab1e68f0a2bb9ee301924de0c222bbd064b799464f4a21a4c0e
+    icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/capa/0.0.2-amazoncapa.svg
+    name: capa
+    type: application
+    urls:
+    - assets/capa/capa-0.0.2.tgz
+    version: 0.0.2
+  - annotations:
+      catalog.cattle.io/certified: rancher
+      catalog.cattle.io/display-name: SUSE CAPI CAPA UI
+      catalog.cattle.io/experimental: "true"
+      catalog.cattle.io/namespace: cattle-ui-plugin-system
+      catalog.cattle.io/os: linux
+      catalog.cattle.io/permits-os: linux, windows
+      catalog.cattle.io/prime-only: "true"
+      catalog.cattle.io/rancher-version: '>= 2.15.0'
+      catalog.cattle.io/scope: management
+      catalog.cattle.io/ui-component: plugins
+      catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
+    apiVersion: v2
     appVersion: 0.0.1
-    created: "2026-12-16T13:27:38.278707622Z"
+    created: "2026-12-16T23:28:15.417063556Z"
     description: Provisions and manages Kubernetes clusters on AWS through Cluster
       API Provider AWS (CAPA)
     digest: 1c9e3d7795bfcf00d7b387d1fa10d7b8ea79f974b555d3cbef1e552a23b44056
@@ -130,7 +154,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 0.2.1
-    created: "2026-12-16T13:27:38.278953713Z"
+    created: "2026-12-16T23:28:15.417408819Z"
     description: Lets you arrange your own views of the Rancher Home page and cluster
       dashboard from widgets
     digest: b5f360b161311895546b40ff689ce4d631ae66ef03805161b45a9cabad18246c
@@ -156,7 +180,7 @@ entries:
       catalog.cattle.io/ui-version: '>= 2.7.2'
     apiVersion: v2
     appVersion: 3.0.5
-    created: "2026-12-16T13:27:38.281522701Z"
+    created: "2026-12-16T23:28:15.419187756Z"
     description: Manages and automates cloud-native operating system lifecycles as
       native Kubernetes resources
     digest: b9c7efa82780951540e253ec6a735f0f975f8477ff32b82fd4a33c9d73d8e403
@@ -181,7 +205,7 @@ entries:
       catalog.cattle.io/ui-version: '>= 2.7.2'
     apiVersion: v2
     appVersion: 3.0.3
-    created: "2026-12-16T13:27:38.281226264Z"
+    created: "2026-12-16T23:28:15.418996706Z"
     description: Manages and automates cloud-native operating system lifecycles as
       native Kubernetes resources
     digest: 30be7bf5ccf5483780ce1f0459e67bc0cc650024575f32ff92e2c42ceb7a38c9
@@ -206,7 +230,7 @@ entries:
       catalog.cattle.io/ui-version: '>= 2.7.2'
     apiVersion: v2
     appVersion: 3.0.2
-    created: "2026-12-16T13:27:38.280951701Z"
+    created: "2026-12-16T23:28:15.418807161Z"
     description: Manages and automates cloud-native operating system lifecycles as
       native Kubernetes resources
     digest: 7f8fe5da7510efe93adff861fffb378778f7ee12ea80a0e9924af53595650599
@@ -231,7 +255,7 @@ entries:
       catalog.cattle.io/ui-version: '>= 2.7.2'
     apiVersion: v2
     appVersion: 3.0.1
-    created: "2026-12-16T13:27:38.280690388Z"
+    created: "2026-12-16T23:28:15.418600281Z"
     description: Manages and automates cloud-native operating system lifecycles as
       native Kubernetes resources
     digest: 8f46e9ab71eb5a423f4cea8a941fe908bc0a5a4be312853c75cd3c46ebe6243c
@@ -255,7 +279,7 @@ entries:
       catalog.cattle.io/ui-version: '>= 2.7.2'
     apiVersion: v2
     appVersion: 3.0.0
-    created: "2026-12-16T13:27:38.28043319Z"
+    created: "2026-12-16T23:28:15.418434905Z"
     description: OS Management extension
     digest: 83f28e88d327f583e94f58d21f606e51c1611c63ba9172255679727f183a7a78
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/elemental/3.0.0-icon-v2.svg
@@ -277,7 +301,7 @@ entries:
       catalog.cattle.io/ui-version: '>= 2.7.2'
     apiVersion: v2
     appVersion: 2.0.2
-    created: "2026-12-16T13:27:38.280228793Z"
+    created: "2026-12-16T23:28:15.418267546Z"
     description: OS Management extension
     digest: 177781b75bce753d588110083010b8d75ec746a6ee476d99e4bcc75278477051
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/elemental/2.0.2-icon-v2.svg
@@ -299,7 +323,7 @@ entries:
       catalog.cattle.io/ui-version: '>= 2.7.2'
     apiVersion: v2
     appVersion: 2.0.1
-    created: "2026-12-16T13:27:38.280042742Z"
+    created: "2026-12-16T23:28:15.418133112Z"
     description: OS Management extension
     digest: 6c442879ee82bc496062b53d30de821f500a42f36907d9a0f806a3be511761b4
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/elemental/2.0.1-icon-v2.svg
@@ -321,7 +345,7 @@ entries:
       catalog.cattle.io/ui-version: '>= 2.7.2'
     apiVersion: v2
     appVersion: 2.0.0
-    created: "2026-12-16T13:27:38.279844264Z"
+    created: "2026-12-16T23:28:15.417981852Z"
     description: OS Management extension
     digest: 9b61ff7ad44e0905405b9bea73035f68a25c5b692841fa301a0c3643a25bdbe6
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/elemental/2.0.0-icon-v2.svg
@@ -343,7 +367,7 @@ entries:
       catalog.cattle.io/ui-version: '>= 2.7.2'
     apiVersion: v2
     appVersion: 1.3.1
-    created: "2026-12-16T13:27:38.279636791Z"
+    created: "2026-12-16T23:28:15.417829827Z"
     description: OS Management extension
     digest: 0a4a82eb0f709f7a03d89ac7dcc2dd19bd3258ebd91993250a5078010b13427e
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/elemental/1.3.1-icon-v2.svg
@@ -365,7 +389,7 @@ entries:
       catalog.cattle.io/ui-version: '>= 2.7.2'
     apiVersion: v2
     appVersion: 1.3.0
-    created: "2026-12-16T13:27:38.279438372Z"
+    created: "2026-12-16T23:28:15.417713826Z"
     description: OS Management extension
     digest: f2972422d87ce610f4995e4f85e2e2f9331734c762911814ae20ebf2f32e61cd
     icon: https://raw.githubusercontent.com/rancher/elemental-ui/main/pkg/elemental/icon-v2.svg
@@ -387,7 +411,7 @@ entries:
       catalog.cattle.io/ui-version: '>= 2.7.2'
     apiVersion: v2
     appVersion: 1.2.0
-    created: "2026-12-16T13:27:38.279228116Z"
+    created: "2026-12-16T23:28:15.417598294Z"
     description: OS Management extension
     digest: 104c0f84aa637701ae7b01f25ffbaf69804219fcee210e1ebdf0f69e27ea7dc0
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/elemental/1.2.0-icon-v2.svg
@@ -411,7 +435,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 1.9.1
-    created: "2026-12-16T13:27:38.287375654Z"
+    created: "2026-12-16T23:28:15.423306271Z"
     description: Centralizes and manages SUSE hyperconverged infrastructure and virtual
       machine workloads
     digest: 57501d99c8e2aeef921e06550ac504a36be86fe6a17d4c19d31a3d35de3dfaa0
@@ -435,7 +459,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 1.9.0
-    created: "2026-12-16T13:27:38.287132317Z"
+    created: "2026-12-16T23:28:15.423125151Z"
     description: Centralizes and manages SUSE hyperconverged infrastructure and virtual
       machine workloads
     digest: 426a4f3bf64ba623a1f0f7599091eb4b8d2da8f2d317385b5e52fae3b9a34523
@@ -459,7 +483,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 1.8.3
-    created: "2026-12-16T13:27:38.286898455Z"
+    created: "2026-12-16T23:28:15.422964939Z"
     description: Centralizes and manages SUSE hyperconverged infrastructure and virtual
       machine workloads
     digest: 949cdf18647a75a6f8eb544b7ab1a212fcbe1fa1f281f44a364f1e79fd84485b
@@ -483,7 +507,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 1.8.2
-    created: "2026-12-16T13:27:38.286658324Z"
+    created: "2026-12-16T23:28:15.422796846Z"
     description: Centralizes and manages SUSE hyperconverged infrastructure and virtual
       machine workloads
     digest: 8ed8dd87faf32b87f9156b244072d9221a159c4464b7f44f26270522a83c819f
@@ -507,7 +531,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 1.8.1
-    created: "2026-12-16T13:27:38.286369979Z"
+    created: "2026-12-16T23:28:15.422623523Z"
     description: Centralizes and manages SUSE hyperconverged infrastructure and virtual
       machine workloads
     digest: 8d4db144912da8f77884dab757b9134c53792f8e965eb6869809780ef3bb8337
@@ -531,7 +555,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 1.8.0
-    created: "2026-12-16T13:27:38.286017599Z"
+    created: "2026-12-16T23:28:15.422456536Z"
     description: Centralizes and manages SUSE hyperconverged infrastructure and virtual
       machine workloads
     digest: f8091b21954ab2f2508e7154aa337f95432968d2fe072eb03d30bf34e75e7c1d
@@ -555,7 +579,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 1.7.3
-    created: "2026-12-16T13:27:38.285777758Z"
+    created: "2026-12-16T23:28:15.422252252Z"
     description: Centralizes and manages SUSE hyperconverged infrastructure and virtual
       machine workloads
     digest: 8047d2b6e09fc38b4674b5459960922450d7317db3393c2ddb4a6f19874db3e4
@@ -579,7 +603,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 1.7.2
-    created: "2026-12-16T13:27:38.285498988Z"
+    created: "2026-12-16T23:28:15.422086356Z"
     description: Centralizes and manages SUSE hyperconverged infrastructure and virtual
       machine workloads
     digest: 8e699798b0c2da8ffdff9f599e160c4e5a538fbcc31fea04a59f7a399f28ab3d
@@ -603,7 +627,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 1.7.1
-    created: "2026-12-16T13:27:38.285244996Z"
+    created: "2026-12-16T23:28:15.421918758Z"
     description: Rancher UI Extension for Harvester
     digest: a1c938aece1597cec18b8126d82f7d9b638567a8a932ce1cb8fc9cd098f643c9
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/harvester/1.7.1-icon.svg
@@ -626,7 +650,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 1.7.0
-    created: "2026-12-16T13:27:38.28497584Z"
+    created: "2026-12-16T23:28:15.42174836Z"
     description: Rancher UI Extension for Harvester
     digest: d5c275cfaadff3d969f5e632c16a8260099d56bb07d0245d4af49584572efe86
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/harvester/1.7.0-icon.svg
@@ -649,7 +673,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 1.6.1
-    created: "2026-12-16T13:27:38.284710521Z"
+    created: "2026-12-16T23:28:15.421570085Z"
     description: Rancher UI Extension for Harvester
     digest: 6bf218881440ad4f1c48bfe649aea049190c89e84a5caab27f8e73fdabf0b8ff
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/harvester/1.6.1-icon.svg
@@ -672,7 +696,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 1.6.0
-    created: "2026-12-16T13:27:38.284486083Z"
+    created: "2026-12-16T23:28:15.421435324Z"
     description: Rancher UI Extension for Harvester
     digest: 18017671683471eacc4c797cfdc3c465aa4ba36ea99599c5e8c4bcb35477a2b6
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/harvester/1.6.0-icon.svg
@@ -695,7 +719,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 1.5.2
-    created: "2026-12-16T13:27:38.284287734Z"
+    created: "2026-12-16T23:28:15.421274549Z"
     description: Rancher UI Extension for Harvester
     digest: 7152944279adba8c33b42551506f1982f12d05199e32f0618810d56e807679ac
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/harvester/1.5.2-icon.svg
@@ -718,7 +742,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 1.5.1
-    created: "2026-12-16T13:27:38.284093171Z"
+    created: "2026-12-16T23:28:15.421149532Z"
     description: Rancher UI Extension for Harvester
     digest: 0ac7993ff3ee282e56ce802a91fe76d689894dc9d486fda0456d2aa390acfd48
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/harvester/1.5.1-icon.svg
@@ -741,7 +765,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 1.5.0
-    created: "2026-12-16T13:27:38.283903225Z"
+    created: "2026-12-16T23:28:15.42101065Z"
     description: Rancher UI Extension for Harvester
     digest: f61f28a117d814b856086b22bf8e868ad6324842393fd5c2d1cd71d47ff841eb
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/harvester/1.5.0-icon.svg
@@ -764,7 +788,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 1.0.6
-    created: "2026-12-16T13:27:38.2837003Z"
+    created: "2026-12-16T23:28:15.420873654Z"
     description: Rancher UI Extension for Harvester
     digest: dfd18e593b800bf3c3240851da54a53d39e7a9fa643f12e307a694b51b876238
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/harvester/1.0.6-icon.svg
@@ -787,7 +811,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 1.0.5
-    created: "2026-12-16T13:27:38.283458696Z"
+    created: "2026-12-16T23:28:15.420691328Z"
     description: Rancher UI Extension for Harvester
     digest: 90e226947b61a791c7677f567ff86cfb62e295abeb44de2df0a68321ebfaa03d
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/harvester/1.0.5-icon.svg
@@ -810,7 +834,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 1.0.4
-    created: "2026-12-16T13:27:38.283263001Z"
+    created: "2026-12-16T23:28:15.420149925Z"
     description: Rancher UI Extension for Harvester
     digest: 822e039cf13a56b60f92088de45e22551d27b4b749af1a8cc2b55f79d9431abd
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/harvester/1.0.4-icon.svg
@@ -833,7 +857,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 1.0.3
-    created: "2026-12-16T13:27:38.283048619Z"
+    created: "2026-12-16T23:28:15.419653703Z"
     description: Rancher UI Extension for Harvester
     digest: d684088b19b527f54dc131ffbc17406f8d09a6f9dfe9720e988778662d8b60d7
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/harvester/1.0.3-icon.svg
@@ -856,7 +880,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 1.0.2
-    created: "2026-12-16T13:27:38.282805362Z"
+    created: "2026-12-16T23:28:15.419501693Z"
     description: Rancher UI Extension for Harvester
     digest: fadfb833d4f3da830518fc01835350efb78c3df97c3e30d1a4e7486af7e10164
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/harvester/1.0.2-icon.svg
@@ -879,7 +903,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 1.0.1
-    created: "2026-12-16T13:27:38.282204087Z"
+    created: "2026-12-16T23:28:15.419354122Z"
     description: Rancher UI Extension for Harvester
     digest: 32a22af6f6281797c0b874a9ce7403a76c541532be7bb5cb29edf583f9ef59e6
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/harvester/1.0.1-icon.svg
@@ -903,7 +927,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 4.2.4
-    created: "2026-12-16T13:27:38.302532124Z"
+    created: "2026-12-16T23:28:15.434052794Z"
     description: Automates policy enforcement and security validation for cluster-wide
       admission requests
     digest: 61d777cffff34957834f20f938ff9a24b0e8b6747e603b2e83390b63856f8b57
@@ -927,7 +951,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 4.2.3
-    created: "2026-12-16T13:27:38.302321817Z"
+    created: "2026-12-16T23:28:15.433907226Z"
     description: Automates policy enforcement and security validation for cluster-wide
       admission requests
     digest: f749dd92397993ac3bbaa9c71880a9622b481594d4cd412407a33b09b04512d6
@@ -951,7 +975,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 4.2.2
-    created: "2026-12-16T13:27:38.302103919Z"
+    created: "2026-12-16T23:28:15.433759786Z"
     description: Automates policy enforcement and security validation for cluster-wide
       admission requests
     digest: 0e79c8eb733a7d6b9185482b6f80101be4ea452e822beadecd387493a6c34734
@@ -975,7 +999,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 4.2.1
-    created: "2026-12-16T13:27:38.301882335Z"
+    created: "2026-12-16T23:28:15.433610327Z"
     description: Automates policy enforcement and security validation for cluster-wide
       admission requests
     digest: ce722c94df62197b619091fcb8af34095ec6925366ecf41ce191ae8bca9a7a51
@@ -999,7 +1023,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 4.2.0
-    created: "2026-12-16T13:27:38.301650817Z"
+    created: "2026-12-16T23:28:15.433452991Z"
     description: Automates policy enforcement and security validation for cluster-wide
       admission requests
     digest: 5498e126579a4092294117d02570a200a60c80a9ba33631e9dd3320799b60042
@@ -1023,7 +1047,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 4.1.5
-    created: "2026-12-16T13:27:38.301392187Z"
+    created: "2026-12-16T23:28:15.433227917Z"
     description: Automates policy enforcement and security validation for cluster-wide
       admission requests
     digest: 171692fd7978984449e454aeeadeb4ea573baf78d3bf1c6686911759ffc26a87
@@ -1047,7 +1071,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 4.1.4
-    created: "2026-12-16T13:27:38.301100939Z"
+    created: "2026-12-16T23:28:15.432751285Z"
     description: Automates policy enforcement and security validation for cluster-wide
       admission requests
     digest: fb7f7464c9e45d2457e42f745fcd632ef2f2d50c5dcf59a5b462bc8f4f490eab
@@ -1070,7 +1094,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 4.1.3
-    created: "2026-12-16T13:27:38.300428917Z"
+    created: "2026-12-16T23:28:15.432252634Z"
     description: Kubewarden extension for Rancher Manager
     digest: d88e5eb1a3b527380c6dd491d4385141ea3719df449217a538ddb2da663e1c57
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/4.1.3-icon-kubewarden.svg
@@ -1092,7 +1116,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 4.1.1
-    created: "2026-12-16T13:27:38.299975645Z"
+    created: "2026-12-16T23:28:15.432128141Z"
     description: Kubewarden extension for Rancher Manager
     digest: cc8e79726fd5c9bbef76223415b399b7ada954bf720070556d228fedc95224bf
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/4.1.1-icon-kubewarden.svg
@@ -1114,7 +1138,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 4.1.0
-    created: "2026-12-16T13:27:38.299781452Z"
+    created: "2026-12-16T23:28:15.432006937Z"
     description: Kubewarden extension for Rancher Manager
     digest: a0c7fdcb41fdf7deb14f8307a2af90bffe505a1c146d96bd3bd69340773026e5
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/4.1.0-icon-kubewarden.svg
@@ -1136,7 +1160,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 4.0.3
-    created: "2026-12-16T13:27:38.299566278Z"
+    created: "2026-12-16T23:28:15.431878388Z"
     description: Kubewarden extension for Rancher Manager
     digest: d500e99b7b454db200d180615dc0e2942cdbddf806f0cb408182f40a81b06558
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/4.0.3-icon-kubewarden.svg
@@ -1158,7 +1182,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 4.0.2
-    created: "2026-12-16T13:27:38.29939454Z"
+    created: "2026-12-16T23:28:15.431763025Z"
     description: Kubewarden extension for Rancher Manager
     digest: cce7b0649a916f89c4e0d3f50effd4f91175b711acd5acb720df53a16aaf0d52
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/4.0.2-icon-kubewarden.svg
@@ -1180,7 +1204,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 4.0.1
-    created: "2026-12-16T13:27:38.299221069Z"
+    created: "2026-12-16T23:28:15.431649542Z"
     description: Kubewarden extension for Rancher Manager
     digest: b4ffbf9a5a765c354c9b71db1ec02690afec6b188bae2730ccbe4a8e98539c84
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/4.0.1-icon-kubewarden.svg
@@ -1202,7 +1226,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 4.0.0
-    created: "2026-12-16T13:27:38.299047527Z"
+    created: "2026-12-16T23:28:15.431535708Z"
     description: Kubewarden extension for Rancher Manager
     digest: 52b939ea02feb6f898f267cb3eb6cfdc3b395c7597bd6028af5d87afba68ecd1
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/4.0.0-icon-kubewarden.svg
@@ -1224,7 +1248,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 3.1.3
-    created: "2026-12-16T13:27:38.298852784Z"
+    created: "2026-12-16T23:28:15.431419618Z"
     description: Kubewarden extension for Rancher Manager
     digest: aa4cd5a6ce43c52111a39c382fa0c87c8e82bbc941ed4f126709e098c6ef2237
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/3.1.3-icon-kubewarden.svg
@@ -1246,7 +1270,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 3.1.2
-    created: "2026-12-16T13:27:38.298668787Z"
+    created: "2026-12-16T23:28:15.431293526Z"
     description: Kubewarden extension for Rancher Manager
     digest: c02afc32a59317b4eb17ea70f2df0b2339c8a3c79ce8174f42381105f5ff3dd8
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/3.1.2-icon-kubewarden.svg
@@ -1268,7 +1292,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 3.1.1
-    created: "2026-12-16T13:27:38.298466693Z"
+    created: "2026-12-16T23:28:15.431153232Z"
     description: Kubewarden extension for Rancher Manager
     digest: 1e7d47c334acea8b7191dea0bab9ccdd6c57e1392ec47163829c40eca334f041
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/3.1.1-icon-kubewarden.svg
@@ -1290,7 +1314,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 3.1.0
-    created: "2026-12-16T13:27:38.298298119Z"
+    created: "2026-12-16T23:28:15.431028031Z"
     description: Kubewarden extension for Rancher Manager
     digest: 9f376023d47c5e112ef7d0a1e0d5ae76b00cc51b0dc033e64a7efe519fb27585
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/3.1.0-icon-kubewarden.svg
@@ -1312,7 +1336,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 3.0.3
-    created: "2026-12-16T13:27:38.298123706Z"
+    created: "2026-12-16T23:28:15.430889636Z"
     description: Kubewarden extension for Rancher Manager
     digest: f7b3b2775577725560f92035ae1365d3c71521306d64c1245dc501c5139beb5f
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/3.0.3-icon-kubewarden.svg
@@ -1334,7 +1358,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 3.0.2
-    created: "2026-12-16T13:27:38.297941422Z"
+    created: "2026-12-16T23:28:15.430750004Z"
     description: Kubewarden extension for Rancher Manager
     digest: 10156f385f38c463dd2332469679d7fe4ac84ea3a089215f9d550f4a73665de9
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/3.0.2-icon-kubewarden.svg
@@ -1356,7 +1380,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 3.0.1
-    created: "2026-12-16T13:27:38.297764936Z"
+    created: "2026-12-16T23:28:15.430615819Z"
     description: Kubewarden extension for Rancher Manager
     digest: 1576205b5c849662ee6c9b70f0d2b31b432e9a8a64976569ec5a647d840df4b9
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/3.0.1-icon-kubewarden.svg
@@ -1378,7 +1402,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0'
     apiVersion: v2
     appVersion: 3.0.0
-    created: "2026-12-16T13:27:38.297571425Z"
+    created: "2026-12-16T23:28:15.430475027Z"
     description: Kubewarden extension for Rancher Manager
     digest: c3edc1d2b7e011aa490dbfe66bc471d931df960734aad99b32e1f51519ed4442
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/3.0.0-icon-kubewarden.svg
@@ -1400,7 +1424,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 2.0.0 < 3.0.0'
     apiVersion: v2
     appVersion: 2.1.6
-    created: "2026-12-16T13:27:38.297390623Z"
+    created: "2026-12-16T23:28:15.430332152Z"
     description: Kubewarden extension for Rancher Manager
     digest: 84107b2ce24a0835996bdd5cc4ccb366f4cef20a8cfca165a9caf0a148218c4e
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/2.1.6-icon-kubewarden.svg
@@ -1422,7 +1446,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 2.0.0 < 3.0.0'
     apiVersion: v2
     appVersion: 2.1.5
-    created: "2026-12-16T13:27:38.297212154Z"
+    created: "2026-12-16T23:28:15.430178311Z"
     description: Kubewarden extension for Rancher Manager
     digest: d56e57ea33175a5fc559a24b4c01969cf66a0585c114d9b90c987973103ce97a
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/2.1.5-icon-kubewarden.svg
@@ -1444,7 +1468,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 2.0.0 < 3.0.0'
     apiVersion: v2
     appVersion: 2.1.4
-    created: "2026-12-16T13:27:38.297033325Z"
+    created: "2026-12-16T23:28:15.430054098Z"
     description: Kubewarden extension for Rancher Manager
     digest: 762067f1f857a434492d7b1a28ac5210893624d157d89d5108a02c41c13c538c
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/2.1.4-icon-kubewarden.svg
@@ -1466,7 +1490,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 2.0.0 < 3.0.0'
     apiVersion: v2
     appVersion: 2.1.3
-    created: "2026-12-16T13:27:38.29685075Z"
+    created: "2026-12-16T23:28:15.429927626Z"
     description: Kubewarden extension for Rancher Manager
     digest: c023358bbbd1a9905b93dcc59083a301acf0a7ce8af3b337ba490516b4d91743
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/2.1.3-icon-kubewarden.svg
@@ -1488,7 +1512,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 2.0.0 < 3.0.0'
     apiVersion: v2
     appVersion: 2.1.2
-    created: "2026-12-16T13:27:38.296652071Z"
+    created: "2026-12-16T23:28:15.429804668Z"
     description: Kubewarden extension for Rancher Manager
     digest: 29de87961a7faeaa218e2bba92d72e9fa12952728451950bd01e2ea59ef03b49
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/2.1.2-icon-kubewarden.svg
@@ -1510,7 +1534,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 2.0.0 < 3.0.0'
     apiVersion: v2
     appVersion: 2.1.1
-    created: "2026-12-16T13:27:38.296428163Z"
+    created: "2026-12-16T23:28:15.429678205Z"
     description: Kubewarden extension for Rancher Manager
     digest: f9fbb74e4b915c97e008eb2fb1aa9114a0aae217bdb0a0108003c1824c4d3b16
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/2.1.1-icon-kubewarden.svg
@@ -1532,7 +1556,7 @@ entries:
       catalog.cattle.io/ui-extension-version: '>= 2.0.0 < 3.0.0'
     apiVersion: v2
     appVersion: 2.1.0
-    created: "2026-12-16T13:27:38.29622646Z"
+    created: "2026-12-16T23:28:15.429543542Z"
     description: Kubewarden extension for Rancher Manager
     digest: fc09bceb3ed2e2a28a75fd95ec90cb91b5d0216e3bbcd322d53d833efffe17bb
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/2.1.0-icon-kubewarden.svg
@@ -1554,7 +1578,7 @@ entries:
       catalog.cattle.io/ui-extension-version: '>= 2.0.0'
     apiVersion: v2
     appVersion: 2.0.1
-    created: "2026-12-16T13:27:38.296001691Z"
+    created: "2026-12-16T23:28:15.429403588Z"
     description: Kubewarden extension for Rancher Manager
     digest: 7f78d36ab267e221b4b530824352811dd28f2d17911af8ad63eb9a9f4abf3e9c
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/2.0.1-icon-kubewarden.svg
@@ -1576,7 +1600,7 @@ entries:
       catalog.cattle.io/ui-extension-version: '>= 2.0.0'
     apiVersion: v2
     appVersion: 2.0.0
-    created: "2026-12-16T13:27:38.295769322Z"
+    created: "2026-12-16T23:28:15.429202125Z"
     description: Kubewarden extension for Rancher Manager
     digest: 4e7e3c976549494642e5d518924cd7bff18d493214f2dcbc223e420dc90bf028
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/2.0.0-icon-kubewarden.svg
@@ -1597,7 +1621,7 @@ entries:
       catalog.cattle.io/ui-component: plugins
     apiVersion: v2
     appVersion: 1.6.10
-    created: "2026-12-16T13:27:38.293098065Z"
+    created: "2026-12-16T23:28:15.427500761Z"
     description: Kubewarden extension for Rancher Manager
     digest: 31191edebe9c53dc3a77c43bb4e899d2f9a67fdff83b26f065a2b32cceb9f026
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/1.6.10-icon-kubewarden.svg
@@ -1618,7 +1642,7 @@ entries:
       catalog.cattle.io/ui-component: plugins
     apiVersion: v2
     appVersion: 1.6.9
-    created: "2026-12-16T13:27:38.29550294Z"
+    created: "2026-12-16T23:28:15.428762253Z"
     description: Kubewarden extension for Rancher Manager
     digest: 30e70ec2fa75e42467409f62c8ebd8b04356563e0bc46aa356720ad8ddf8396a
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/1.6.9-icon-kubewarden.svg
@@ -1639,7 +1663,7 @@ entries:
       catalog.cattle.io/ui-component: plugins
     apiVersion: v2
     appVersion: 1.6.8
-    created: "2026-12-16T13:27:38.295288678Z"
+    created: "2026-12-16T23:28:15.428446916Z"
     description: Kubewarden extension for Rancher Manager
     digest: a169ac8837f46854d746a3752164c47c3663ab77d41f59006eb202cd703c69ef
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/1.6.8-icon-kubewarden.svg
@@ -1660,7 +1684,7 @@ entries:
       catalog.cattle.io/ui-component: plugins
     apiVersion: v2
     appVersion: 1.6.7
-    created: "2026-12-16T13:27:38.295006383Z"
+    created: "2026-12-16T23:28:15.428156248Z"
     description: Kubewarden extension for Rancher Manager
     digest: 278bbc59c9cd7bf0d8cc40b5ea1ba96025030fba94e617e33e245fe673052c40
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/1.6.7-icon-kubewarden.svg
@@ -1681,7 +1705,7 @@ entries:
       catalog.cattle.io/ui-component: plugins
     apiVersion: v2
     appVersion: 1.6.6
-    created: "2026-12-16T13:27:38.294353846Z"
+    created: "2026-12-16T23:28:15.428026042Z"
     description: Kubewarden extension for Rancher Manager
     digest: f6c8f2a6efd5cb8ba5c64a7ffd42649e5abb850ea149aa1a565123b5f4e9336e
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/1.6.6-icon-kubewarden.svg
@@ -1702,7 +1726,7 @@ entries:
       catalog.cattle.io/ui-component: plugins
     apiVersion: v2
     appVersion: 1.6.5
-    created: "2026-12-16T13:27:38.293844969Z"
+    created: "2026-12-16T23:28:15.427911412Z"
     description: Kubewarden extension for Rancher Manager
     digest: 8d3d55c410dada3d86c47b0e0e52a9850cd216feba30af3d6139cc519a62dca5
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/1.6.5-icon-kubewarden.svg
@@ -1723,7 +1747,7 @@ entries:
       catalog.cattle.io/ui-component: plugins
     apiVersion: v2
     appVersion: 1.6.4
-    created: "2026-12-16T13:27:38.293642364Z"
+    created: "2026-12-16T23:28:15.427809007Z"
     description: Kubewarden extension for Rancher Manager
     digest: 238b3b72be34921edd951bb4f840a365b1e55914ecb34244a54bee7ed781dab9
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/1.6.4-icon-kubewarden.svg
@@ -1744,7 +1768,7 @@ entries:
       catalog.cattle.io/ui-component: plugins
     apiVersion: v2
     appVersion: 1.6.3
-    created: "2026-12-16T13:27:38.293423255Z"
+    created: "2026-12-16T23:28:15.42770659Z"
     description: Kubewarden extension for Rancher Manager
     digest: bd83ef7a45ed4ac6fcc5de5c795d1ac1a63412745fc0bf54f597a3a246bd9d04
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/1.6.3-icon-kubewarden.svg
@@ -1765,7 +1789,7 @@ entries:
       catalog.cattle.io/ui-component: plugins
     apiVersion: v2
     appVersion: 1.6.2
-    created: "2026-12-16T13:27:38.293250895Z"
+    created: "2026-12-16T23:28:15.427604452Z"
     description: Kubewarden extension for Rancher Manager
     digest: 10803f678681a4b41206e74f7deff414eac1e49896e4c3938449c74b031bf02c
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/1.6.2-icon-kubewarden.svg
@@ -1786,7 +1810,7 @@ entries:
       catalog.cattle.io/ui-component: plugins
     apiVersion: v2
     appVersion: 1.6.1
-    created: "2026-12-16T13:27:38.292940518Z"
+    created: "2026-12-16T23:28:15.427395148Z"
     description: Kubewarden extension for Rancher Manager
     digest: 9d754f955d8ea3306fce2ee1347e555d2a69869699915af90b995e0ee30d631f
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/1.6.1-icon-kubewarden.svg
@@ -1807,7 +1831,7 @@ entries:
       catalog.cattle.io/ui-component: plugins
     apiVersion: v2
     appVersion: 1.6.0
-    created: "2026-12-16T13:27:38.292780367Z"
+    created: "2026-12-16T23:28:15.427268635Z"
     description: Kubewarden extension for Rancher Manager
     digest: 9af128e7c514bd6db1cdee9be51e551d532797bf7a55a3307f59cb24509b4952
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/1.6.0-icon-kubewarden.svg
@@ -1828,7 +1852,7 @@ entries:
       catalog.cattle.io/ui-component: plugins
     apiVersion: v2
     appVersion: 1.5.0
-    created: "2026-12-16T13:27:38.292602479Z"
+    created: "2026-12-16T23:28:15.427158773Z"
     description: Kubewarden extension for Rancher Manager
     digest: 2b5e2d3fdcd5fbcb484c037c9efbb173f23ab1ac027656f6b4955640434b5231
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/1.5.0-icon-kubewarden.svg
@@ -1849,7 +1873,7 @@ entries:
       catalog.cattle.io/ui-component: plugins
     apiVersion: v2
     appVersion: 1.4.3
-    created: "2026-12-16T13:27:38.292443409Z"
+    created: "2026-12-16T23:28:15.427050004Z"
     description: Kubewarden extension for Rancher Manager
     digest: aa7bae72e263131a6af6e074e7cade542b9868a50640d67718e48ffc0db8bd30
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/1.4.3-icon-kubewarden.svg
@@ -1870,7 +1894,7 @@ entries:
       catalog.cattle.io/ui-component: plugins
     apiVersion: v2
     appVersion: 1.4.2
-    created: "2026-12-16T13:27:38.292292492Z"
+    created: "2026-12-16T23:28:15.426943234Z"
     description: Kubewarden extension for Rancher Manager
     digest: aebedb0505b0e89d87662e254c7d4c24bd0672ef180cb07e6e5d80fb7bd96f1d
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/1.4.2-icon-kubewarden.svg
@@ -1891,7 +1915,7 @@ entries:
       catalog.cattle.io/ui-component: plugins
     apiVersion: v2
     appVersion: 1.4.1
-    created: "2026-12-16T13:27:38.292136467Z"
+    created: "2026-12-16T23:28:15.42683553Z"
     description: Kubewarden extension for Rancher Manager
     digest: d1907012f3b484fe443e9f00f7d9742115f203a0e33f266235360be719884e62
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/1.4.1-icon-kubewarden.svg
@@ -1912,7 +1936,7 @@ entries:
       catalog.cattle.io/ui-component: plugins
     apiVersion: v2
     appVersion: 1.4.0
-    created: "2026-12-16T13:27:38.291969095Z"
+    created: "2026-12-16T23:28:15.426724741Z"
     description: Kubewarden extension for Rancher Manager
     digest: 8167b17c431c0337d30adb757b644bb4de8792aa502881a7fde4d72fcfcb2379
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/1.4.0-icon-kubewarden.svg
@@ -1933,7 +1957,7 @@ entries:
       catalog.cattle.io/ui-component: plugins
     apiVersion: v2
     appVersion: 1.3.6
-    created: "2026-12-16T13:27:38.2918064Z"
+    created: "2026-12-16T23:28:15.426604813Z"
     description: Kubewarden extension for Rancher Manager
     digest: 31f288c04d64b0dce717c462b5542e1c97b6cfbfbdd0c232d4d82c7affc17ed5
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/1.3.6-icon-kubewarden.svg
@@ -1954,7 +1978,7 @@ entries:
       catalog.cattle.io/ui-component: plugins
     apiVersion: v2
     appVersion: 1.3.5
-    created: "2026-12-16T13:27:38.291639639Z"
+    created: "2026-12-16T23:28:15.426491972Z"
     description: Kubewarden extension for Rancher Manager
     digest: d6da7be0f8af6b9022991b65266a0b333eb78ef3a9b8ecb4b5e685f0ed85821d
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/1.3.5-icon-kubewarden.svg
@@ -1975,7 +1999,7 @@ entries:
       catalog.cattle.io/ui-component: plugins
     apiVersion: v2
     appVersion: 1.3.4
-    created: "2026-12-16T13:27:38.291462252Z"
+    created: "2026-12-16T23:28:15.426377845Z"
     description: Kubewarden extension for Rancher Manager
     digest: 4a3cfc75e921612f744e6ecf5cdad6b770571638c8063c043974426baa4e8b25
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/1.3.4-icon-kubewarden.svg
@@ -1996,7 +2020,7 @@ entries:
       catalog.cattle.io/ui-component: plugins
     apiVersion: v2
     appVersion: 1.3.3
-    created: "2026-12-16T13:27:38.291302832Z"
+    created: "2026-12-16T23:28:15.426242361Z"
     description: Kubewarden extension for Rancher Manager
     digest: 35d11ff22568b0cb1bbccc292f6cd1c72ff5efbb6a53ce4828267f110d2fdaea
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/1.3.3-icon-kubewarden.svg
@@ -2017,7 +2041,7 @@ entries:
       catalog.cattle.io/ui-component: plugins
     apiVersion: v2
     appVersion: 1.3.2
-    created: "2026-12-16T13:27:38.291149151Z"
+    created: "2026-12-16T23:28:15.426135565Z"
     description: Kubewarden extension for Rancher Manager
     digest: 104af11e94eca91f0598872c9e5017639fc92a20551c944f42753d58995ca0a1
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/1.3.2-icon-kubewarden.svg
@@ -2038,7 +2062,7 @@ entries:
       catalog.cattle.io/ui-component: plugins
     apiVersion: v2
     appVersion: 1.3.1
-    created: "2026-12-16T13:27:38.290990261Z"
+    created: "2026-12-16T23:28:15.426025342Z"
     description: Kubewarden extension for Rancher Manager
     digest: edda5dda39b00839983769be8da4108f9e1cd68e6500c3e200e5b41a267b3615
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/1.3.1-icon-kubewarden.svg
@@ -2059,7 +2083,7 @@ entries:
       catalog.cattle.io/ui-component: plugins
     apiVersion: v2
     appVersion: 1.3.0
-    created: "2026-12-16T13:27:38.290827646Z"
+    created: "2026-12-16T23:28:15.425915115Z"
     description: Kubewarden extension for Rancher Manager
     digest: 8952ca2bc8fbb360bc946c9b3d5f75de796c0dd2e6ba9048c1580f60eed9df74
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/1.3.0-icon-kubewarden.svg
@@ -2080,7 +2104,7 @@ entries:
       catalog.cattle.io/ui-component: plugins
     apiVersion: v2
     appVersion: 1.2.1
-    created: "2026-12-16T13:27:38.290653054Z"
+    created: "2026-12-16T23:28:15.425808291Z"
     description: Kubewarden extension for Rancher Manager
     digest: 7e62026bf461a4fbd7e20f1f8694ee213e6bcbed2ce99cb40666596cacbfe867
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/1.2.1-icon-kubewarden.svg
@@ -2101,7 +2125,7 @@ entries:
       catalog.cattle.io/ui-component: plugins
     apiVersion: v2
     appVersion: 1.2.0
-    created: "2026-12-16T13:27:38.290452692Z"
+    created: "2026-12-16T23:28:15.425693146Z"
     description: Kubewarden extension for Rancher Manager
     digest: efcd181607729962fdf18a952b41c61693d17ecce2e689d3d3e4963c334a40ef
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/1.2.0-icon-kubewarden.svg
@@ -2122,7 +2146,7 @@ entries:
       catalog.cattle.io/ui-component: plugins
     apiVersion: v2
     appVersion: 1.1.0
-    created: "2026-12-16T13:27:38.290274644Z"
+    created: "2026-12-16T23:28:15.425572821Z"
     description: Kubewarden extension for Rancher Manager
     digest: d872dfe7809305ba91fe62fc504e3788747956b93845d04ff696d46a40a7505c
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/1.1.0-icon-kubewarden.svg
@@ -2143,7 +2167,7 @@ entries:
       catalog.cattle.io/ui-component: plugins
     apiVersion: v2
     appVersion: 1.0.6
-    created: "2026-12-16T13:27:38.29007295Z"
+    created: "2026-12-16T23:28:15.425426681Z"
     description: Kubewarden extension for Rancher Manager
     digest: d5c4fc010e231d711072f176dd10a6a72c2e768cc6ca9eab27f383007e6e6790
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/1.0.6-icon-kubewarden.svg
@@ -2164,7 +2188,7 @@ entries:
       catalog.cattle.io/ui-component: plugins
     apiVersion: v2
     appVersion: 1.0.5
-    created: "2026-12-16T13:27:38.289783554Z"
+    created: "2026-12-16T23:28:15.424927536Z"
     description: Kubewarden extension for Rancher Manager
     digest: f3f816538bb6cf6f7d44a666a07a35551f1dd303d4957015807f325ac91bee33
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/1.0.5-icon-kubewarden.svg
@@ -2185,7 +2209,7 @@ entries:
       catalog.cattle.io/ui-component: plugins
     apiVersion: v2
     appVersion: 1.0.4
-    created: "2026-12-16T13:27:38.289452686Z"
+    created: "2026-12-16T23:28:15.42414217Z"
     description: Kubewarden extension for Rancher Manager
     digest: cc427ca49a4cf98d923b57882c816762fd507640d1a24d11de71eb85cbd20ba2
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/1.0.4-icon-kubewarden.svg
@@ -2206,7 +2230,7 @@ entries:
       catalog.cattle.io/ui-component: plugins
     apiVersion: v2
     appVersion: 1.0.3
-    created: "2026-12-16T13:27:38.289135869Z"
+    created: "2026-12-16T23:28:15.423981519Z"
     description: Kubewarden extension for Rancher Manager
     digest: c18eb36a028b3b2fde4cdf58b63337d468730f2784793af0fd8b61fecc5d242f
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/1.0.3-icon-kubewarden.svg
@@ -2227,7 +2251,7 @@ entries:
       catalog.cattle.io/ui-component: plugins
     apiVersion: v2
     appVersion: 1.0.2
-    created: "2026-12-16T13:27:38.288699212Z"
+    created: "2026-12-16T23:28:15.423816714Z"
     description: Kubewarden extension for Rancher Manager
     digest: a7bd6e0aafe061890709403bc832c029bfffb04859bdb4f39711a72c5ed2301a
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/1.0.2-icon-kubewarden.svg
@@ -2248,7 +2272,7 @@ entries:
       catalog.cattle.io/ui-component: plugins
     apiVersion: v2
     appVersion: 1.0.1
-    created: "2026-12-16T13:27:38.287888776Z"
+    created: "2026-12-16T23:28:15.423642447Z"
     description: Kubewarden extension for Rancher Manager
     digest: 3b6cdf6fdc96a85dc9c1ffe701aac8f4fc8b56ebc42a400caafae8cfe122b2d3
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/1.0.1-icon-kubewarden.svg
@@ -2269,7 +2293,7 @@ entries:
       catalog.cattle.io/ui-component: plugins
     apiVersion: v2
     appVersion: 1.0.0
-    created: "2026-12-16T13:27:38.287641344Z"
+    created: "2026-12-16T23:28:15.423483043Z"
     description: Kubewarden extension for Rancher Manager
     digest: e2e65c7c5dba5b8e156e54d5b442e2b3a75ced93f007b06356e5d8c318982e71
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/kubewarden/1.0.0-icon-kubewarden.svg
@@ -2293,7 +2317,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 0.1.3
-    created: "2026-12-16T13:27:38.303019137Z"
+    created: "2026-12-16T23:28:15.434382217Z"
     description: Extends and localizes the Rancher UI with additional languages for
       global operations teams
     digest: 6d65f8f41adcc1fb2bae5f0ad11b44032c9d5a0ec92607c3ab98173806418044
@@ -2317,7 +2341,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 0.1.2
-    created: "2026-12-16T13:27:38.302792506Z"
+    created: "2026-12-16T23:28:15.434205466Z"
     description: Extends and localizes the Rancher UI with additional languages for
       global operations teams
     digest: d487a232720f664dcde36351e64556c909f9c9609db10ece1b2d009150d2224a
@@ -2342,7 +2366,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 2.2.1
-    created: "2026-12-16T13:27:38.308041899Z"
+    created: "2026-12-16T23:28:15.437699357Z"
     description: Provides and integrates security dashboards for vulnerability scanning
       and risk assessment
     digest: e1bdfb2d8d4599de2f1831ea08c332f029af57683351e700220feb573281adb1
@@ -2366,7 +2390,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 2.2.0
-    created: "2026-12-16T13:27:38.306895098Z"
+    created: "2026-12-16T23:28:15.436736319Z"
     description: Provides and integrates security dashboards for vulnerability scanning
       and risk assessment
     digest: 351df55fd33483a4fd239aebec1e46ea689125aaa7950a63c5fecfdf347ca745
@@ -2390,7 +2414,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 2.1.9
-    created: "2026-12-16T13:27:38.306003971Z"
+    created: "2026-12-16T23:28:15.436367994Z"
     description: Provides and integrates security dashboards for vulnerability scanning
       and risk assessment
     digest: 008a4f1b3527f130c281bf8edb915f9e5d4a5db09daa95e5b2a2014852f1a5a4
@@ -2414,7 +2438,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 2.1.8
-    created: "2026-12-16T13:27:38.30541861Z"
+    created: "2026-12-16T23:28:15.435986071Z"
     description: NeuVector extension for Rancher Manager
     digest: 07bb0a7459efb28b4ef5cc46d5cfbc40a3e6928c58f3532b0d713e396604cb62
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/neuvector-ui-ext/2.1.8-nv-icon.svg
@@ -2437,7 +2461,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 2.1.5
-    created: "2026-12-16T13:27:38.305225148Z"
+    created: "2026-12-16T23:28:15.43585856Z"
     description: NeuVector extension for Rancher Manager
     digest: e4f2febc6f383b892abcf9dcd569b793dbaa9ff08c485fb99f4849fb779bf28a
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/neuvector-ui-ext/2.1.5-nv-icon.svg
@@ -2460,7 +2484,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 2.1.4
-    created: "2026-12-16T13:27:38.305048913Z"
+    created: "2026-12-16T23:28:15.435744464Z"
     description: NeuVector extension for Rancher Manager
     digest: 7a42858e7275496e4bbb734bbd7ba45fe10dd7d8866c70423be68231169f828e
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/neuvector-ui-ext/2.1.4-nv-icon.svg
@@ -2483,7 +2507,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 2.1.3
-    created: "2026-12-16T13:27:38.304879238Z"
+    created: "2026-12-16T23:28:15.435630354Z"
     description: NeuVector extension for Rancher Manager
     digest: 135639030f77158a7ecdb929a485a69caea615baa638002e575a415949bc3cda
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/neuvector-ui-ext/2.1.3-nv-icon.svg
@@ -2506,7 +2530,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 2.1.2
-    created: "2026-12-16T13:27:38.304696873Z"
+    created: "2026-12-16T23:28:15.435516455Z"
     description: NeuVector extension for Rancher Manager
     digest: e2e25f234b7e5ff2b74e41e6f795158d3c54bf1832bca24dfc43a5a326100d81
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/neuvector-ui-ext/2.1.2-nv-icon.svg
@@ -2529,7 +2553,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 2.1.1
-    created: "2026-12-16T13:27:38.304506697Z"
+    created: "2026-12-16T23:28:15.435399713Z"
     description: NeuVector extension for Rancher Manager
     digest: 472a3f18154927870a52cc5ff3b12cb40a82ec19bb20c898c858188d51534e1e
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/neuvector-ui-ext/2.1.1-nv-icon.svg
@@ -2552,7 +2576,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 2.1.0
-    created: "2026-12-16T13:27:38.304327076Z"
+    created: "2026-12-16T23:28:15.43523279Z"
     description: NeuVector extension for Rancher Manager
     digest: 56866657df13c7ff561f7990d4291281a16f2433153e2d86e4d4f796dd27af37
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/neuvector-ui-ext/2.1.0-nv-icon.svg
@@ -2574,7 +2598,7 @@ entries:
       catalog.cattle.io/ui-component: plugins
     apiVersion: v2
     appVersion: 2.0.5
-    created: "2026-12-16T13:27:38.304143099Z"
+    created: "2026-12-16T23:28:15.435116243Z"
     description: NeuVector extension for Rancher Manager
     digest: 4a0e7990d80510762bf51713b1a8c74dcbe907514873dfb5c6a1b617f0a10a32
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/neuvector-ui-ext/2.0.5-nv-icon.svg
@@ -2596,7 +2620,7 @@ entries:
       catalog.cattle.io/ui-component: plugins
     apiVersion: v2
     appVersion: 2.0.4
-    created: "2026-12-16T13:27:38.303992813Z"
+    created: "2026-12-16T23:28:15.43501596Z"
     description: NeuVector extension for Rancher Manager
     digest: a7a1b2bd36c26be3cd111d98779e8afd528e37ecf7ae4c5da1c2d134e28811ea
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/neuvector-ui-ext/2.0.4-nv-icon.svg
@@ -2618,7 +2642,7 @@ entries:
       catalog.cattle.io/ui-component: plugins
     apiVersion: v2
     appVersion: 2.0.3
-    created: "2026-12-16T13:27:38.303840173Z"
+    created: "2026-12-16T23:28:15.434912739Z"
     description: NeuVector extension for Rancher Manager
     digest: b52935e29f6f90f58adccc797e2edc8604d676b4a48f9dfc1aa5b18c9c266ff7
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/neuvector-ui-ext/2.0.3-nv-icon.svg
@@ -2640,7 +2664,7 @@ entries:
       catalog.cattle.io/ui-component: plugins
     apiVersion: v2
     appVersion: 2.0.2
-    created: "2026-12-16T13:27:38.303687383Z"
+    created: "2026-12-16T23:28:15.434812154Z"
     description: NeuVector extension for Rancher Manager
     digest: ee284d2e808b9d1b419dfff6ac55ef57ebf8a470d1875de31292ca1221cc4fea
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/neuvector-ui-ext/2.0.2-nv-icon.svg
@@ -2662,7 +2686,7 @@ entries:
       catalog.cattle.io/ui-component: plugins
     apiVersion: v2
     appVersion: 2.0.1
-    created: "2026-12-16T13:27:38.303514523Z"
+    created: "2026-12-16T23:28:15.434710459Z"
     description: NeuVector extension for Rancher Manager
     digest: 6d36e12bdd8871cf0f3fbdd60f74c7597793d39299f640126505882816ba39a9
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/neuvector-ui-ext/2.0.1-nv-icon.svg
@@ -2684,7 +2708,7 @@ entries:
       catalog.cattle.io/ui-component: plugins
     apiVersion: v2
     appVersion: 2.0.0
-    created: "2026-12-16T13:27:38.303357757Z"
+    created: "2026-12-16T23:28:15.434602353Z"
     description: NeuVector extension for Rancher Manager
     digest: 350d93cdcaf8bc2d6b0db61f720a47e3c1082c6cc21b776fb3561c15888fcfa1
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/neuvector-ui-ext/2.0.0-nv-icon.svg
@@ -2706,7 +2730,7 @@ entries:
       catalog.cattle.io/ui-component: plugins
     apiVersion: v2
     appVersion: 1.0.0
-    created: "2026-12-16T13:27:38.303191296Z"
+    created: "2026-12-16T23:28:15.434495727Z"
     description: NeuVector extension for Rancher Manager
     digest: 8c9f30fa52538811df6dc62305b696cfe7078c4b244c0a4cd18ad8971fd89007
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/neuvector-ui-ext/1.0.0-nv-icon.svg
@@ -2730,7 +2754,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 2.4.4
-    created: "2026-12-16T13:27:38.313624825Z"
+    created: "2026-12-16T23:28:15.441151256Z"
     description: Analyzes multi-cluster telemetry with AI-powered insights for accelerated
       incident resolution
     digest: a309476b7d8210cdccf4315e044296598ff6efcbe707479a819a721e4a399583
@@ -2754,7 +2778,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 2.4.3
-    created: "2026-12-16T13:27:38.313110241Z"
+    created: "2026-12-16T23:28:15.440957671Z"
     description: Analyzes multi-cluster telemetry with AI-powered insights for accelerated
       incident resolution
     digest: a381496e7d48d014f84e913d541436702384d7f83d372f51e08d70979b6ac45a
@@ -2778,7 +2802,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 2.4.2
-    created: "2026-12-16T13:27:38.312824951Z"
+    created: "2026-12-16T23:28:15.440772144Z"
     description: Analyzes multi-cluster telemetry with AI-powered insights for accelerated
       incident resolution
     digest: 64f4a99492ee2c355dded290db621e1de9b3ba941d5162a761fcfef211ca2645
@@ -2802,7 +2826,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 2.4.1
-    created: "2026-12-16T13:27:38.312534964Z"
+    created: "2026-12-16T23:28:15.44058899Z"
     description: Analyzes multi-cluster telemetry with AI-powered insights for accelerated
       incident resolution
     digest: 01cf3c867895267a97f04a0f1b8dfe255b4aead807fb65af8129416ad006ba4e
@@ -2826,7 +2850,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 2.3.4
-    created: "2026-12-16T13:27:38.312264908Z"
+    created: "2026-12-16T23:28:15.440410768Z"
     description: Analyzes multi-cluster telemetry with AI-powered insights for accelerated
       incident resolution
     digest: a50f5fade54d7b6646c9f5831eec2dae15fabaf64b14a0b14b85d9f3844e3b7e
@@ -2850,7 +2874,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 2.3.3
-    created: "2026-12-16T13:27:38.311980229Z"
+    created: "2026-12-16T23:28:15.440214676Z"
     description: Analyzes multi-cluster telemetry with AI-powered insights for accelerated
       incident resolution
     digest: 0687cee93961be56b9276d2ceb7fe5458a38311c7f8ef25293a8b6a1239c3daf
@@ -2874,7 +2898,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 2.3.1
-    created: "2026-12-16T13:27:38.311694229Z"
+    created: "2026-12-16T23:28:15.440026016Z"
     description: Analyzes multi-cluster telemetry with AI-powered insights for accelerated
       incident resolution
     digest: 4ea813bcee30757754a8eda6232954dc3acc36f17d526c22551628b873c406dd
@@ -2897,7 +2921,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 2.2.10
-    created: "2026-12-16T13:27:38.310244496Z"
+    created: "2026-12-16T23:28:15.439080253Z"
     description: SUSE Rancher Prime Observability Extension
     digest: c386f0607cf88b4f1ac8976c3f9ab354f0596e00ece2a6ef88d1f2f0df7ef5b9
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/observability/2.2.10-rancher-observability.svg
@@ -2919,7 +2943,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 2.2.9
-    created: "2026-12-16T13:27:38.311398373Z"
+    created: "2026-12-16T23:28:15.439839148Z"
     description: SUSE Rancher Prime Observability Extension
     digest: c2e157596497cd9a12b3e9179f71360b7652494ed69d8e304f7ea90b6f8ca2eb
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/observability/2.2.9-rancher-observability.svg
@@ -2941,7 +2965,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 2.2.8
-    created: "2026-12-16T13:27:38.311175247Z"
+    created: "2026-12-16T23:28:15.439691663Z"
     description: SUSE Rancher Prime Observability Extension
     digest: 78c376172dfdbce7e4999116539a3822b6c3d99bc83d109022fed1e568a48339
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/observability/2.2.8-rancher-observability.svg
@@ -2963,7 +2987,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 2.2.7
-    created: "2026-12-16T13:27:38.310952822Z"
+    created: "2026-12-16T23:28:15.439544157Z"
     description: SUSE Rancher Prime Observability Extension
     digest: 7f8c5ab1ee81c7822522752461ffa7a57ef1e15b4c25891a856c9efa6c1cae4d
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/observability/2.2.7-rancher-observability.svg
@@ -2985,7 +3009,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 2.2.3
-    created: "2026-12-16T13:27:38.310720993Z"
+    created: "2026-12-16T23:28:15.439393517Z"
     description: SUSE Rancher Prime Observability Extension
     digest: 3d4954115104878fb5c99f0a3a461770c6c13cc5708d9cdd6ae82a4fe0e8ff2d
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/observability/2.2.3-rancher-observability.svg
@@ -3007,7 +3031,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 2.2.2
-    created: "2026-12-16T13:27:38.310461613Z"
+    created: "2026-12-16T23:28:15.439220447Z"
     description: SUSE Rancher Prime Observability Extension
     digest: 42f92c3f11bdc2b122598177e6b2cb5a2afa1d7ec8bad2b06c9311faff68254b
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/observability/2.2.2-rancher-observability.svg
@@ -3029,7 +3053,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 2.1.4
-    created: "2026-12-16T13:27:38.309964815Z"
+    created: "2026-12-16T23:28:15.438928517Z"
     description: SUSE Rancher Prime Observability Extension
     digest: f6e04ce02ad1375390126355d709574ad06d7c9cbed39af291e894a4fd492eb5
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/observability/2.1.4-rancher-observability.svg
@@ -3051,7 +3075,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 2.1.0
-    created: "2026-12-16T13:27:38.309754027Z"
+    created: "2026-12-16T23:28:15.438791486Z"
     description: SUSE Rancher Prime Observability Extension
     digest: fbc15e9e9cd8cbc9c6501a4e2ef36c4cb2a279c2f83ec5352b686f1f9d59e6b6
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/observability/2.1.0-rancher-observability.svg
@@ -3073,7 +3097,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 2.0.1
-    created: "2026-12-16T13:27:38.30953663Z"
+    created: "2026-12-16T23:28:15.438677293Z"
     description: SUSE Rancher Prime Observability Extension
     digest: e21e8fed505a07ef1794c9cdebd76b6ee309948a8f218cc111d3ddf080797414
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/observability/2.0.1-rancher-observability.svg
@@ -3095,7 +3119,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 2.0.0
-    created: "2026-12-16T13:27:38.309355748Z"
+    created: "2026-12-16T23:28:15.438556412Z"
     description: SUSE Rancher Prime Observability Extension
     digest: 231698ccc96a22a4c054e3f448c793635667c9c85e3143d700dd0510a40d7242
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/observability/2.0.0-rancher-observability.svg
@@ -3117,7 +3141,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 2.0.1'
     apiVersion: v2
     appVersion: 1.0.2
-    created: "2026-12-16T13:27:38.30915828Z"
+    created: "2026-12-16T23:28:15.438437541Z"
     description: SUSE Rancher Prime Observability Extension
     digest: 85f1e6f87803131c2437799f58713da1038a7966fa8bdd59d7ffcfc77c169538
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/observability/1.0.2-rancher-observability.svg
@@ -3139,7 +3163,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 2.0.1'
     apiVersion: v2
     appVersion: 1.0.1
-    created: "2026-12-16T13:27:38.308924288Z"
+    created: "2026-12-16T23:28:15.438310169Z"
     description: SUSE Rancher Prime Observability Extension
     digest: dca6e04782a0c60a6b7fcc0a20d4dda15884dbfa216de9aa69eb7385bb886fa6
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/observability/1.0.1-rancher-observability.svg
@@ -3161,7 +3185,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 2.0.1'
     apiVersion: v2
     appVersion: 1.0.0
-    created: "2026-12-16T13:27:38.308731798Z"
+    created: "2026-12-16T23:28:15.438155686Z"
     description: SUSE Rancher Prime Observability Extension
     digest: 371799a046b837ac5e9ec0a98c40757eadc79fc000c6566fa46db3dbb32bf95f
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/observability/1.0.0-rancher-observability.svg
@@ -3183,7 +3207,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 2.0.1'
     apiVersion: v2
     appVersion: 0.5.0
-    created: "2026-12-16T13:27:38.308501191Z"
+    created: "2026-12-16T23:28:15.438013221Z"
     description: Tech Preview - Rancher Prime Observability Extension
     digest: 0c21f82ce38b5d0edc3d2ccc630436b29f16f1ad71c4c634ec1c9bf161c7a117
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/observability/0.5.0-rancher-observability.svg
@@ -3204,7 +3228,7 @@ entries:
       catalog.cattle.io/ui-component: plugins
     apiVersion: v2
     appVersion: 0.2.1
-    created: "2026-12-16T13:27:38.3082681Z"
+    created: "2026-12-16T23:28:15.437865548Z"
     description: SUSE Rancher Prime Observability Extension
     digest: 76e9d417adb4075e92f9699bab6e3f2854122fc65feef87e9f69dcde6e47aeb1
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/observability/0.2.1-rancher-observability.svg
@@ -3227,7 +3251,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 1.2.0
-    created: "2026-12-16T13:27:38.316357049Z"
+    created: "2026-12-16T23:28:15.44326323Z"
     description: Delivers context-aware guidance and real-time troubleshooting for
       cluster workloads
     digest: 79bca49fe640da4bd604380c940fc38e96bbfe5a52b4b19c4c18996951e3f46a
@@ -3250,7 +3274,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 1.1.2
-    created: "2026-12-16T13:27:38.316134434Z"
+    created: "2026-12-16T23:28:15.44311782Z"
     description: Delivers context-aware guidance and real-time troubleshooting for
       cluster workloads
     digest: 17fc6a4c537d3418ac14725d27098d7fb1706544c8ac637c4ddeb1e424b70537
@@ -3273,7 +3297,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 1.1.1
-    created: "2026-12-16T13:27:38.315903566Z"
+    created: "2026-12-16T23:28:15.44295764Z"
     description: Delivers context-aware guidance and real-time troubleshooting for
       cluster workloads
     digest: ed2f264e5d2b25547eb8c826fd5a04beaf02496c87ec4a2af6e1587192c9d607
@@ -3296,7 +3320,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 1.1.0
-    created: "2026-12-16T13:27:38.315662013Z"
+    created: "2026-12-16T23:28:15.442801711Z"
     description: Delivers context-aware guidance and real-time troubleshooting for
       cluster workloads
     digest: 22b01ff140606159cad4ae055259a99b90d9fce659b6eb81596e549065fa5002
@@ -3319,7 +3343,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 1.0.4
-    created: "2026-12-16T13:27:38.315395201Z"
+    created: "2026-12-16T23:28:15.442641256Z"
     description: Delivers context-aware guidance and real-time troubleshooting for
       cluster workloads
     digest: 4ab23744d67d83c8106568d7c2fbfc117d28edcddbf3139dfc1fe27e03f803b8
@@ -3342,7 +3366,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 1.0.3
-    created: "2026-12-16T13:27:38.31515537Z"
+    created: "2026-12-16T23:28:15.442453542Z"
     description: Delivers context-aware guidance and real-time troubleshooting for
       cluster workloads
     digest: 76bb7dd9ddc03166775b10d60a28f2658ad4d28d7bfeec54fcdd52ead238790a
@@ -3365,7 +3389,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 1.0.2
-    created: "2026-12-16T13:27:38.314914447Z"
+    created: "2026-12-16T23:28:15.441989567Z"
     description: Delivers context-aware guidance and real-time troubleshooting for
       cluster workloads
     digest: 3e5d1cf7b68cfbbe7d801e13b31b861a235f2ed45dc8e869ce80d415cbf18131
@@ -3388,7 +3412,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 1.0.1
-    created: "2026-12-16T13:27:38.314650269Z"
+    created: "2026-12-16T23:28:15.441651812Z"
     description: Delivers context-aware guidance and real-time troubleshooting for
       cluster workloads
     digest: fd70b0051ef8c2a2f0dd7c8fcfbf4591063e5efc9fb9954eefb6d5ce4d1a1598
@@ -3411,7 +3435,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 1.0.0
-    created: "2026-12-16T13:27:38.31419272Z"
+    created: "2026-12-16T23:28:15.441307443Z"
     description: AI Assistant extension
     digest: da88414d6d49693808a60714fccb61a13109d42a37706227f975483733d73fd4
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/rancher-ai-ui/1.0.0-extension-icon.svg
@@ -3435,7 +3459,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 0.1.1
-    created: "2026-12-16T13:27:38.316625033Z"
+    created: "2026-12-16T23:28:15.443460499Z"
     description: Provides runtime enforcement to observe process executions in your
       workloads and to enforce allow-list based security policies at the kernel level.
     digest: 571ddefc9ae1c72804192ea1936988ad9364cbbd0786dca39dca764f7dd745ed
@@ -3460,7 +3484,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 3.0.5
-    created: "2026-12-16T13:27:38.318716552Z"
+    created: "2026-12-16T23:28:15.444843542Z"
     description: Collects and analyses cluster data for supportability assessment
     digest: cea2d39f41e5c5f86b587bbb1b56c05fd82b02f0c1bad4f08ad94db6e817c0e4
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/supportability-review-app/3.0.5-icon.svg
@@ -3483,7 +3507,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 3.0.4
-    created: "2026-12-16T13:27:38.318474958Z"
+    created: "2026-12-16T23:28:15.444688582Z"
     description: Collects and analyses cluster data for supportability assessment
     digest: 27ddd11d42643f85c115446616cb838d14f4676f75bf3aad50e43a4eae6df779
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/supportability-review-app/3.0.4-icon.svg
@@ -3506,7 +3530,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 3.0.3
-    created: "2026-12-16T13:27:38.318252032Z"
+    created: "2026-12-16T23:28:15.444534092Z"
     description: Collects and analyses cluster data for supportability assessment
     digest: 9dd63c6fac0acf473096d6f798a7a0fb2395f29e4b48b1ccbed5aecc7e18e36d
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/supportability-review-app/3.0.3-icon.svg
@@ -3529,7 +3553,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 3.0.2
-    created: "2026-12-16T13:27:38.318021635Z"
+    created: "2026-12-16T23:28:15.444378923Z"
     description: Collects and analyses cluster data for supportability assessment
     digest: cd52f6c475b992989eaddc3872e471d133d99549bdfcff7df42ff2d8b8a5060e
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/supportability-review-app/3.0.2-icon.png
@@ -3552,7 +3576,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 3.0.1
-    created: "2026-12-16T13:27:38.317837438Z"
+    created: "2026-12-16T23:28:15.444237612Z"
     description: Collects and analyses cluster data for supportability assessment
     digest: db8583ab47b539605ad65363c16a2cf0946ad79c1419715ed0fab3588ec38ab4
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/supportability-review-app/3.0.1-icon.png
@@ -3575,7 +3599,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 3.0.0
-    created: "2026-12-16T13:27:38.317653191Z"
+    created: "2026-12-16T23:28:15.444117839Z"
     description: Collects and analyses cluster data for supportability assessment
     digest: 194f6b8c517dbf1e0ca4046f851b04e30f37c7740522baec71e1e9b43e851e70
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/supportability-review-app/3.0.0-icon.png
@@ -3598,7 +3622,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: < 3.0.0
     apiVersion: v2
     appVersion: 2.0.3
-    created: "2026-12-16T13:27:38.317451136Z"
+    created: "2026-12-16T23:28:15.443993443Z"
     description: Collects and analyses cluster data for supportability assessment
     digest: b595d14ef26e537b6ff2783fcf496ae980b84692bbad74e7f0a88114711908de
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/supportability-review-app/2.0.3-icon.svg
@@ -3621,7 +3645,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: < 3.0.0
     apiVersion: v2
     appVersion: 2.0.2
-    created: "2026-12-16T13:27:38.317224776Z"
+    created: "2026-12-16T23:28:15.44384072Z"
     description: Collects and analyses cluster data for supportability assessment
     digest: 216e5e4add56ab52cfdf1c27b10c014787298a131b62159dc600079efb3665c3
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/supportability-review-app/2.0.2-icon.png
@@ -3644,7 +3668,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: < 3.0.0
     apiVersion: v2
     appVersion: 2.0.1
-    created: "2026-12-16T13:27:38.317011655Z"
+    created: "2026-12-16T23:28:15.443715951Z"
     description: Collects and analyses cluster data for supportability assessment
     digest: 93eabbb841bae238314a231e1a4487152c44540dca88bdba43ed2b13a9882916
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/supportability-review-app/2.0.1-icon.png
@@ -3667,7 +3691,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: < 3.0.0
     apiVersion: v2
     appVersion: 2.0.0
-    created: "2026-12-16T13:27:38.316821198Z"
+    created: "2026-12-16T23:28:15.443590727Z"
     description: Collects and analyses cluster data for supportability assessment
     digest: fbe6f636ea37baef39ef86c8ff2198175bdfe422f0090b03ff5ace6df27b2fab
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/supportability-review-app/2.0.0-icon.png
@@ -3690,7 +3714,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 1.2.1
-    created: "2026-12-16T13:27:38.320006033Z"
+    created: "2026-12-16T23:28:15.445676935Z"
     description: Provisions and isolates lightweight K3s clusters within shared environments
       for multi-tenancy
     digest: 1ffbfeaebf82b2cb2c5a309d5cb0781b888b29ca4ecd35a89d030f02f966f4c8
@@ -3713,7 +3737,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 1.2.0
-    created: "2026-12-16T13:27:38.319741395Z"
+    created: "2026-12-16T23:28:15.445537051Z"
     description: Provisions and isolates lightweight K3s clusters within shared environments
       for multi-tenancy
     digest: 2fc16a1e09d1ab0c70ca5347d7f96d61764eef0f431d571354e951f56d5f67dc
@@ -3736,7 +3760,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
     appVersion: 1.1.0
-    created: "2026-12-16T13:27:38.319511999Z"
+    created: "2026-12-16T23:28:15.445389388Z"
     description: Provisions and isolates lightweight K3s clusters within shared environments
       for multi-tenancy
     digest: ea81cbbbb6cd14d8ac59940510e30fdc048c75dd9aef5c8e289b6a240c595e78
@@ -3759,7 +3783,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.5-rc.6'
     apiVersion: v2
     appVersion: 1.0.2
-    created: "2026-12-16T13:27:38.319289875Z"
+    created: "2026-12-16T23:28:15.445213235Z"
     description: Virtual cluster provisioning using K3K (Prime only)
     digest: c4b39f45f4717f8418601745b09926e3ccfd563edaedfc05d0362584fab3c9c1
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/virtual-clusters/1.0.2-icon-k3k.svg
@@ -3781,7 +3805,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.5-rc.6'
     apiVersion: v2
     appVersion: 1.0.1
-    created: "2026-12-16T13:27:38.319100149Z"
+    created: "2026-12-16T23:28:15.445088057Z"
     description: Virtual cluster provisioning using K3K (Prime only)
     digest: 7a290f5c1a35561896e22405deec34cf79748a088ece0aeef3ec2567b6ede056
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/virtual-clusters/1.0.1-icon-k3k.svg
@@ -3803,7 +3827,7 @@ entries:
       catalog.cattle.io/ui-extensions-version: '>= 3.0.5-rc.6'
     apiVersion: v2
     appVersion: 1.0.0
-    created: "2026-12-16T13:27:38.318907389Z"
+    created: "2026-12-16T23:28:15.444963444Z"
     description: Virtual cluster provisioning using K3K (Prime only)
     digest: d488cc0b0de9db083d439588cf90ccdc4f47362c1479e1748d52d5707dbd972e
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/virtual-clusters/1.0.0-icon-k3k.svg
@@ -3828,7 +3852,7 @@ entries:
       hosts, and CI/CD pipelines,N/A: ""
     apiVersion: v2
     appVersion: 0.9.2
-    created: "2026-12-16T13:27:38.321417418Z"
+    created: "2026-12-16T23:28:15.44614067Z"
     description: Delivers full-lifecycle scanning for Kubernetes environments
     digest: 6179ea638000f3e7f60c62c350c58cc47cddc651a319b96d44cb5e99abd8f650
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/vulnerability-scanner/0.9.2-icon-vulnerability-scanner.svg
@@ -3852,7 +3876,7 @@ entries:
       hosts, and CI/CD pipelines,N/A: ""
     apiVersion: v2
     appVersion: 0.9.0
-    created: "2026-12-16T13:27:38.32109325Z"
+    created: "2026-12-16T23:28:15.445984237Z"
     description: Delivers full-lifecycle scanning for Kubernetes environments
     digest: da255fd15d2de78d8dbce861d750dd8d2400a86343190c0cdf0d471746dc2ca1
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/vulnerability-scanner/0.9.0-icon-vulnerability-scanner.svg
@@ -3876,7 +3900,7 @@ entries:
       hosts, and CI/CD pipelines,N/A: ""
     apiVersion: v2
     appVersion: 0.8.1
-    created: "2026-12-16T13:27:38.32043552Z"
+    created: "2026-12-16T23:28:15.445830296Z"
     description: Delivers full-lifecycle scanning for Kubernetes environments
     digest: a7c2344275342d69e4f037675244f1aeefc780a900f7dcfffa56b5c8e1ba6fd5
     icon: https://raw.githubusercontent.com/rancher/ui-plugin-charts/main/icons/vulnerability-scanner/0.8.1-icon-vulnerability-scanner.svg
@@ -3885,4 +3909,4 @@ entries:
     urls:
     - assets/vulnerability-scanner/vulnerability-scanner-0.8.1.tgz
     version: 0.8.1
-generated: "2026-12-16T13:27:38.277248405Z"
+generated: "2026-12-16T23:28:15.4160154Z"
