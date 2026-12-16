@@ -167,5 +167,8 @@
   "virtual-clusters@1.0.1": "2026-11-24T12:16:51Z",
   "virtual-clusters@1.0.2": "2026-11-24T12:16:51Z",
   "harvester@1.8.3": "2026-12-10T10:03:22Z",
-  "configurable-views@0.2.1": "2026-12-15T09:48:56Z"
+  "configurable-views@0.2.1": "2026-12-15T09:48:56Z",
+  "rancher-ai-ui@1.0.4": "2026-12-16T13:27:37Z",
+  "rancher-ai-ui@1.1.2": "2026-12-16T13:27:38Z",
+  "rancher-ai-ui@1.2.0": "2026-12-16T13:27:38Z"
 }
