@@ -1,0 +1,180 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+# ------------------------------------------------------------------------------
+# Unit tests for scripts/scope-manifest.
+#
+# That script decides what a dry run syncs. Scope it too narrowly and the job is a
+# green gate over code nobody ran; too widely and it clones gigabytes on every pull
+# request. Plain bash, no test framework to install.
+#
+#   ./scripts/test-scope-manifest
+# ------------------------------------------------------------------------------
+
+SCRIPT_DIR="$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )"
+BASE_DIR="$( cd "${SCRIPT_DIR}" && cd .. && pwd )"
+SCOPE="${SCRIPT_DIR}/scope-manifest"
+
+RED="\033[31m"
+GREEN="\033[32m"
+BOLD="\033[1m"
+RESET="\033[0m"
+
+PASS=0
+FAIL=0
+TMP=$(mktemp -d)
+trap 'rm -rf "${TMP}"' EXIT
+
+# write <file> <json>
+write() {
+  echo "$2" > "${TMP}/$1"
+}
+
+# expect <name> <expected> <actual>
+expect() {
+  local name="$1" expected="$2" actual="$3"
+  if [[ "${expected}" == "${actual}" ]]; then
+    echo -e "${GREEN} ✔${RESET} ${name}"
+    PASS=$((PASS + 1))
+  else
+    echo -e "${RED} ✘ ${name}${RESET}"
+    echo -e "     expected: ${expected}"
+    echo -e "     actual:   ${actual}"
+    FAIL=$((FAIL + 1))
+  fi
+}
+
+# scope <base> <head> [args...] -> compact {"ext":[versions]} of the result
+scope() {
+  local base="$1" head="$2"; shift 2
+  "${SCOPE}" "$@" "${TMP}/${base}" "${TMP}/${head}" 2>/dev/null \
+    | jq -c '.extensions | to_entries | map({(.key): .value.versions}) | add // {}'
+}
+
+echo -e "${BOLD}scope-manifest${RESET}"
+echo ""
+
+# --- the five cases the issue names -------------------------------------------
+
+write base.json '{"extensions":{"x":{"repo":"a/b","branch":"gh-pages","versions":["1.0.0","1.1.0"]}}}'
+
+write new-key.json '{"extensions":{
+  "x":{"repo":"a/b","branch":"gh-pages","versions":["1.0.0","1.1.0"]},
+  "y":{"repo":"c/d","branch":"gh-pages","versions":["2.0.0","2.1.0"]}}}'
+expect "a brand new extension brings all its versions" \
+  '{"y":["2.0.0","2.1.0"]}' "$(scope base.json new-key.json)"
+
+write added.json '{"extensions":{"x":{"repo":"a/b","branch":"gh-pages",
+  "versions":["1.0.0","1.1.0","1.2.0"]}}}'
+expect "an added version brings only that version" \
+  '{"x":["1.2.0"]}' "$(scope base.json added.json)"
+
+write branch.json '{"extensions":{"x":{"repo":"a/b","branch":"main","versions":["1.0.0","1.1.0"]}}}'
+expect "a changed branch brings the newest version" \
+  '{"x":["1.1.0"]}' "$(scope base.json branch.json)"
+
+write removed.json '{"extensions":{"x":{"repo":"a/b","branch":"gh-pages","versions":["1.1.0"]}}}'
+expect "removing a version brings nothing" \
+  '{}' "$(scope base.json removed.json)"
+
+expect "an unchanged manifest brings nothing" \
+  '{}' "$(scope base.json base.json)"
+
+# --- cases the issue does not name, which a sync PR can still produce ----------
+
+write bundle-flag.json '{"extensions":{"x":{"repo":"a/b","branch":"gh-pages","bundle":true,
+  "versions":["1.0.0","1.1.0"]}}}'
+expect "turning an entry into a bundle brings the newest version" \
+  '{"x":["1.1.0"]}' "$(scope base.json bundle-flag.json)"
+
+write churn.json '{"extensions":{"x":{"repo":"a/b","branch":"gh-pages",
+  "versions":["1.1.0","1.2.0"]}}}'
+expect "adding and removing in one entry brings only the addition" \
+  '{"x":["1.2.0"]}' "$(scope base.json churn.json)"
+
+write gone.json '{"extensions":{}}'
+expect "deleting an entry brings nothing" \
+  '{}' "$(scope base.json gone.json)"
+
+expect "an empty base brings everything" \
+  '{"x":["1.0.0","1.1.0"]}' "$(scope gone.json base.json)"
+
+expect "a base that does not exist is treated as empty" \
+  '{"x":["1.0.0","1.1.0"]}' "$(scope no-such-file.json base.json)"
+
+write two-added.json '{"extensions":{
+  "x":{"repo":"a/b","branch":"gh-pages","versions":["1.0.0","1.1.0","1.2.0"]},
+  "z":{"repo":"e/f","branch":"gh-pages","versions":["3.0.0"]}}}'
+expect "versions across several extensions all come through" \
+  '{"x":["1.2.0"],"z":["3.0.0"]}' "$(scope base.json two-added.json)"
+
+# The whole reason scoping is per (extension, version): one added version must not
+# drag in the other 63.
+write many.json '{"extensions":{"kubewarden":{"repo":"rancher/kubewarden-ui","branch":"gh-pages",
+  "versions":["4.0.0","4.1.0","4.2.0","4.2.1","4.2.2","4.2.3"]}}}'
+write many-plus.json '{"extensions":{"kubewarden":{"repo":"rancher/kubewarden-ui","branch":"gh-pages",
+  "versions":["4.0.0","4.1.0","4.2.0","4.2.1","4.2.2","4.2.3","4.2.4"]}}}'
+expect "one new version of a large entry does not drag in the rest" \
+  '{"kubewarden":["4.2.4"]}' "$(scope many.json many-plus.json)"
+
+# --- the entry's other fields have to survive scoping -------------------------
+#
+# The scoped manifest is what sync-charts is handed, so a dropped repo or branch
+# would make it clone the wrong thing.
+
+expect "repo survives scoping" "a/b" \
+  "$("${SCOPE}" "${TMP}/base.json" "${TMP}/added.json" | jq -r '.extensions.x.repo')"
+expect "branch survives scoping" "gh-pages" \
+  "$("${SCOPE}" "${TMP}/base.json" "${TMP}/added.json" | jq -r '.extensions.x.branch')"
+expect "the bundle flag survives scoping" "true" \
+  "$("${SCOPE}" "${TMP}/base.json" "${TMP}/bundle-flag.json" | jq -r '.extensions.x.bundle')"
+
+# --- fixtures, for a pull request that changes no manifest --------------------
+
+write fixtures-src.json '{"extensions":{
+  "locales":{"repo":"rancher/ui-locales","branch":"gh-pages","versions":["0.1.2","0.1.3"]},
+  "kubewarden":{"repo":"rancher/kubewarden-ui","branch":"gh-pages","versions":["4.2.3","4.2.4"]}}}'
+
+expect "without --fixtures an unchanged manifest stays empty" \
+  '{}' "$(scope fixtures-src.json fixtures-src.json)"
+
+expect "--fixtures falls back to the cheapest entry, newest version only" \
+  '{"locales":["0.1.3"]}' "$(scope fixtures-src.json fixtures-src.json --fixtures)"
+
+write fixtures-bundle.json '{"extensions":{
+  "locales":{"repo":"rancher/ui-locales","branch":"gh-pages","versions":["0.1.2","0.1.3"]},
+  "kubewarden":{"repo":"rancher/kubewarden-ui","branch":"gh-pages","versions":["4.2.3","4.2.4"]},
+  "sec":{"repo":"rancher/security-ui-exts","branch":"gh-pages","bundle":true,
+    "versions":["1.0.0","1.0.1"]}}}'
+expect "--fixtures picks up a bundle as soon as the manifest has one" \
+  '{"locales":["0.1.3"],"sec":["1.0.1"]}' \
+  "$(scope fixtures-bundle.json fixtures-bundle.json --fixtures)"
+
+expect "--fixtures is ignored when the PR really did add something" \
+  '{"x":["1.2.0"]}' "$(scope base.json added.json --fixtures)"
+
+# --- against the manifest that is actually in the repository ------------------
+
+REAL="${BASE_DIR}/manifest.json"
+
+if [[ -f "${REAL}" ]]; then
+  expect "the real manifest scopes to nothing against itself" \
+    '{}' "$("${SCOPE}" "${REAL}" "${REAL}" | jq -c '.extensions | to_entries | map({(.key): .value.versions}) | add // {}')"
+
+  # If this ever fails, the fixture entry was renamed or dropped from the manifest and a
+  # scripts-only pull request has silently stopped syncing anything.
+  expect "the real manifest still has the fixture entry --fixtures falls back to" "locales" \
+    "$("${SCOPE}" --fixtures "${REAL}" "${REAL}" | jq -r '.extensions | keys[]' | grep -x locales)"
+fi
+
+# --- summary ------------------------------------------------------------------
+#
+# Must stay the last thing in the file. Without the exit below the suite prints its
+# failures and still returns 0, so CI reports a green gate over a broken scope.
+
+echo ""
+if [[ ${FAIL} -gt 0 ]]; then
+  echo -e "${RED}${BOLD}${FAIL} failed${RESET}, ${PASS} passed"
+  exit 1
+fi
+echo -e "${GREEN}${BOLD}all ${PASS} tests passed${RESET}"

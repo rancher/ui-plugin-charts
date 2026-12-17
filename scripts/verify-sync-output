@@ -1,0 +1,373 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+# ------------------------------------------------------------------------------
+# Asserts what a sync produced, not merely that it exited 0.
+#
+# The sync scripts can finish cleanly and still ship a chart that loads the
+# extension from somewhere other than this repository - rancher/ui-plugin-charts#309
+# shipped exactly that, printed success and exited 0. So the rule here is about the
+# produced artefact: every icon and every endpoint must be served from the tree we
+# just built, and must resolve to something that is actually in it.
+#
+#   verify-sync-output [options] [<root>]
+#
+# Charts are read rendered, not as templates. `helm template` is what a cluster
+# effectively does, and it is the only way to see the real URL: an endpoint the sync
+# failed to rewrite is left as `{{ .Values.plugin.endpoint | quote }}`, which looks
+# harmless in the file and resolves to the *source repository* on install. Grepping
+# the template would wave that straight through.
+#
+# Rendering also means one loop covers both shapes. A single extension renders one
+# UIPlugin from templates/cr.yaml; a bundle has no templates of its own and renders
+# one UIPlugin per vendored member. Neither needs a special case here.
+#
+# Three things are checked for every chart:
+#
+#   1. The chart directory - icon and endpoints, as above.
+#   2. The packaged chart beside it under assets/. That is the artefact Rancher
+#      actually installs; the directory is only what it was built from. They agree
+#      today because packaging happens after patching, and this is what keeps it
+#      that way.
+#   3. With --expect, that every (extension, version) the manifest asked for is
+#      here at all. Without it a run that silently synced nothing of what was
+#      wanted still passes, as long as something else is in the tree.
+# ------------------------------------------------------------------------------
+
+CYAN="\033[96m"
+RED="\033[31m"
+GREEN="\033[32m"
+YELLOW="\033[93m"
+RESET="\033[0m"
+BOLD="\033[1m"
+
+ROOT="."
+CHARTS_DIR=""
+TREE_DIR=""
+EXPECT=""
+PREFIX="https://raw.githubusercontent.com/rancher/ui-plugin-charts/main"
+
+usage() {
+  echo "Usage: $0 [<options>] [<root>]"
+  echo ""
+  echo "  <root>                      Directory that is both the chart source and the served"
+  echo "                              tree - what sync-charts produces (defaults to '.')"
+  echo ""
+  echo " options:"
+  echo "  [-c | --charts] <dir>       Directory holding charts/<name>/<version> (defaults to <root>)"
+  echo "  [-t | --tree] <dir>         Directory the URLs are served from (defaults to <root>)"
+  echo "  [-p | --prefix] <url>       URL prefix every icon and endpoint must start with"
+  echo "                              (defaults to https://raw.githubusercontent.com/rancher/ui-plugin-charts/main)"
+  echo "  [-e | --expect] <manifest>  Manifest listing the (extension, version) pairs that must"
+  echo "                              be present - a version that never arrived is a failure"
+  echo ""
+  echo " The catalog image splits the two directories, so it passes both:"
+  echo ""
+  echo "   $0 --charts tmp/_container --tree tmp/container \\"
+  echo "     --prefix http://ui-plugin-catalog-svc.cattle-ui-plugin-system:8080"
+  exit 1
+}
+
+missing_arg() {
+  if [[ -z ${2:-} || ${2:-} == -* ]]; then
+    echo "Error: Missing argument for $1 option"
+    usage
+  fi
+}
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -h|--help)
+      usage
+      ;;
+    -c|--charts)
+      missing_arg "$1" "${2:-}"
+      CHARTS_DIR="${2}"
+      shift 2
+      ;;
+    -t|--tree)
+      missing_arg "$1" "${2:-}"
+      TREE_DIR="${2}"
+      shift 2
+      ;;
+    -p|--prefix)
+      missing_arg "$1" "${2:-}"
+      PREFIX="${2}"
+      shift 2
+      ;;
+    -e|--expect)
+      missing_arg "$1" "${2:-}"
+      EXPECT="${2}"
+      shift 2
+      ;;
+    -*)
+      echo "Error: Unknown option $1"
+      usage
+      ;;
+    *)
+      ROOT="$1"
+      shift
+      ;;
+  esac
+done
+
+CHARTS_DIR="${CHARTS_DIR:-${ROOT}}"
+TREE_DIR="${TREE_DIR:-${ROOT}}"
+
+# Trailing slashes would turn "${url#${PREFIX}/}" into a path with a leading slash.
+PREFIX="${PREFIX%/}"
+
+REQUIRED=(helm yq)
+[ -n "${EXPECT}" ] && REQUIRED+=(jq)
+
+for TOOL in "${REQUIRED[@]}"; do
+  if ! command -v "${TOOL}" > /dev/null 2>&1; then
+    echo "❌ ${TOOL} is required but was not found on PATH"
+    exit 1
+  fi
+done
+
+if [ ! -d "${CHARTS_DIR}/charts" ]; then
+  echo "❌ no charts/ directory under ${CHARTS_DIR}"
+  exit 1
+fi
+
+if [ -n "${EXPECT}" ] && [ ! -f "${EXPECT}" ]; then
+  echo "❌ --expect ${EXPECT} does not exist"
+  exit 1
+fi
+
+echo -e "${CYAN}${BOLD}Verifying sync output${RESET}"
+echo "  charts: ${CHARTS_DIR}/charts"
+echo "  tree:   ${TREE_DIR}"
+echo "  prefix: ${PREFIX}"
+[ -n "${EXPECT}" ] && echo "  expect: ${EXPECT}"
+echo ""
+
+FAIL=0
+CHECKED=0
+
+# resolve <url> <what> <kind>
+#
+# A URL passes when it is served from this tree and the thing it points at is in it,
+# is of the right kind, and is not empty.
+#
+#   kind=file   an icon or a .tgz - must be a regular file with something in it
+#   kind=dir    an endpoint - must be a directory with something in it
+#
+# "Something in it" is the point rather than pedantry. When an icon download fails,
+# bundle-catalog falls back to `ls -1 "${ICON_DIR}" | head -n 1`, which on an empty
+# directory yields an empty filename and an icon URL ending at `plugin/img/`. A bare
+# existence test says yes to that, and the card renders a broken image.
+#
+# An empty URL is the caller's business to allow or reject - it never reaches here.
+resolve() {
+  local url="$1" what="$2" kind="$3" rel target
+
+  if [ "${kind}" == "file" ] && [[ "${url}" == */ ]]; then
+    echo -e "${RED}❌ ${what}: ends in '/', so it names no file${RESET}"
+    echo "     ${url}"
+    FAIL=1
+    return 0
+  fi
+
+  case "${url}" in
+    "${PREFIX}"/*)
+      rel="${url#"${PREFIX}"/}"
+      ;;
+    *)
+      echo -e "${RED}❌ ${what}: not served from this tree${RESET}"
+      echo "     ${url}"
+      FAIL=1
+      return 0
+      ;;
+  esac
+
+  target="${TREE_DIR}/${rel}"
+
+  if [ ! -e "${target}" ]; then
+    echo -e "${RED}❌ ${what}: ${rel} is not in the tree${RESET}"
+    FAIL=1
+    return 0
+  fi
+
+  if [ "${kind}" == "file" ]; then
+    if [ ! -f "${target}" ]; then
+      echo -e "${RED}❌ ${what}: ${rel} is a directory, not a file${RESET}"
+      FAIL=1
+    elif [ ! -s "${target}" ]; then
+      echo -e "${RED}❌ ${what}: ${rel} is in the tree but empty${RESET}"
+      FAIL=1
+    fi
+    return 0
+  fi
+
+  if [ ! -d "${target}" ]; then
+    echo -e "${RED}❌ ${what}: ${rel} is a file, not a directory${RESET}"
+    FAIL=1
+  elif [ -z "$(ls -A "${target}" 2>/dev/null)" ]; then
+    echo -e "${RED}❌ ${what}: ${rel} is in the tree but empty${RESET}"
+    FAIL=1
+  fi
+
+  return 0
+}
+
+# plugins_of <chart> - one "name|endpoint|compressedEndpoint" line per UIPlugin.
+#
+# '|' rather than a tab. Tab is IFS whitespace, so `IFS=$'\t' read` collapses a run of
+# them and drops empty fields: a chart with no endpoint and a compressedEndpoint set
+# would arrive with the archive URL sitting in the endpoint variable, read as a
+# perfectly good endpoint and checked twice over. '|' is not IFS whitespace, and
+# cannot appear unescaped in a URL.
+#
+# -N: a bundle renders one document per member and yq would otherwise print a '---'
+# separator between them, which the loop below would read as a plugin named '---'.
+plugins_of() {
+  helm template verify "$1" 2>/dev/null | yq eval -N '
+    select(.kind == "UIPlugin")
+    | [(.spec.plugin.name // ""), (.spec.plugin.endpoint // ""), (.spec.plugin.compressedEndpoint // "")]
+    | join("|")' - 2>/dev/null
+}
+
+for CHART in "${CHARTS_DIR}"/charts/*/*/; do
+  [ -d "${CHART}" ] || continue
+
+  CHART="${CHART%/}"
+  VERSION=$(basename "${CHART}")
+  NAME=$(basename "$(dirname "${CHART}")")
+  LABEL="${NAME} ${VERSION}"
+
+  CHECKED=$((CHECKED + 1))
+  echo -e "${CYAN} + ${BOLD}${LABEL}${RESET}"
+
+  # ---- the card icon -----------------------------------------------------------
+  #
+  # Read straight from Chart.yaml: the icon is catalog metadata, not part of the
+  # rendered release. sync-charts renames the key to `ignored:` when the download
+  # failed, which lands here as an empty icon.
+  ICON=$(yq eval '.icon // ""' "${CHART}/Chart.yaml" 2>/dev/null)
+
+  if [ -z "${ICON}" ] || [ "${ICON}" == "null" ]; then
+    echo -e "${RED}❌ ${LABEL} icon: missing from Chart.yaml${RESET}"
+    echo "     the sync renames 'icon' to 'ignored' when the download fails - check the sync log"
+    FAIL=1
+  else
+    resolve "${ICON}" "${LABEL} icon" file
+  fi
+
+  # ---- the endpoints, as a cluster would see them -------------------------------
+  RENDERED=$(helm template verify "${CHART}" 2>&1)
+  RENDER_ERR=$?
+
+  if [ ${RENDER_ERR} -ne 0 ]; then
+    echo -e "${RED}❌ ${LABEL}: chart does not render${RESET}"
+    awk '{ print "     " $0 }' <<< "${RENDERED}"
+    FAIL=1
+    continue
+  fi
+
+  PLUGINS=$(plugins_of "${CHART}")
+
+  if [ -z "${PLUGINS}" ]; then
+    echo -e "${RED}❌ ${LABEL}: renders no UIPlugin at all${RESET}"
+    echo "     a bundle renders one per vendored member, a single extension one from templates/cr.yaml"
+    FAIL=1
+    continue
+  fi
+
+  while IFS='|' read -r PLUGIN_NAME ENDPOINT COMPRESSED; do
+    [ -n "${PLUGIN_NAME}" ] || continue
+
+    if [ -z "${ENDPOINT}" ]; then
+      echo -e "${RED}❌ ${LABEL} (${PLUGIN_NAME}) endpoint: empty${RESET}"
+      FAIL=1
+    else
+      resolve "${ENDPOINT}" "${LABEL} (${PLUGIN_NAME}) endpoint" dir
+    fi
+
+    # An empty compressedEndpoint is correct in the catalog image, which serves the
+    # uncompressed tree from an in-cluster nginx and deliberately carries no archive.
+    # Rancher skips an empty one and goes straight to endpoint.
+    #
+    # A non-empty one pointing anywhere but this tree is the rancher/ui-plugin-charts#309
+    # failure: the rewrite did not fire, so installs fetch the extension's code from the
+    # source repository while the card comes from here.
+    if [ -n "${COMPRESSED}" ]; then
+      resolve "${COMPRESSED}" "${LABEL} (${PLUGIN_NAME}) compressedEndpoint" file
+    fi
+  done <<< "${PLUGINS}"
+
+  # ---- the packaged chart, which is the one that gets installed ------------------
+  #
+  # Everything above reads the chart directory. Rancher never sees that: it installs
+  # the archive under assets/, listed in index.yaml. The two agree because sync-charts
+  # and bundle-catalog both package after patching - so check it, rather than trust
+  # that nobody ever reorders those steps.
+  CHART_NAME=$(yq eval '.name // ""' "${CHART}/Chart.yaml" 2>/dev/null)
+  CHART_VERSION=$(yq eval '.version // ""' "${CHART}/Chart.yaml" 2>/dev/null)
+  PACKAGED="${CHARTS_DIR}/assets/${NAME}/${CHART_NAME}-${CHART_VERSION}.tgz"
+
+  if [ ! -f "${PACKAGED}" ]; then
+    echo -e "${RED}❌ ${LABEL}: no packaged chart at assets/${NAME}/${CHART_NAME}-${CHART_VERSION}.tgz${RESET}"
+    echo "     the directory was patched but never packaged - index.yaml would point at nothing"
+    FAIL=1
+    continue
+  fi
+
+  PACKAGED_PLUGINS=$(plugins_of "${PACKAGED}")
+  PACKAGED_ICON=$(helm show chart "${PACKAGED}" 2>/dev/null | yq eval '.icon // ""' - 2>/dev/null)
+
+  if [ "${PACKAGED_PLUGINS}" != "${PLUGINS}" ] || [ "${PACKAGED_ICON}" != "${ICON}" ]; then
+    echo -e "${RED}❌ ${LABEL}: the packaged chart does not match the chart directory${RESET}"
+    echo "     the archive is what gets installed, so this is what a cluster would really get:"
+    echo "       directory: ${ICON} / ${PLUGINS//$'\n'/ , }"
+    echo "       packaged:  ${PACKAGED_ICON} / ${PACKAGED_PLUGINS//$'\n'/ , }"
+    FAIL=1
+  fi
+done
+
+# ---- everything that was asked for has to be here ------------------------------
+#
+# The loop above only judges what it finds. A version that never made it into the
+# tree is invisible to it: bundle-catalog does not run under `set -e` until its first
+# icon download, so a failed copy in the first entry it processes carries on, and
+# every chart that did arrive then passes.
+if [ -n "${EXPECT}" ]; then
+  echo ""
+  echo -e "${CYAN}${BOLD}Checking everything that was asked for arrived${RESET}"
+
+  WANTED=0
+
+  while IFS='|' read -r WANT_NAME WANT_VERSION; do
+    [ -n "${WANT_NAME}" ] || continue
+    WANTED=$((WANTED + 1))
+
+    if [ ! -d "${CHARTS_DIR}/charts/${WANT_NAME}/${WANT_VERSION}" ]; then
+      echo -e "${RED}❌ ${WANT_NAME} ${WANT_VERSION}: asked for, but never reached the tree${RESET}"
+      FAIL=1
+    fi
+  done < <(jq -r '.extensions // {} | to_entries[] | .key as $k | .value.versions[] | "\($k)|\(.)"' "${EXPECT}")
+
+  if [ ${WANTED} -eq 0 ]; then
+    echo -e "${YELLOW}❌ ${EXPECT} asks for nothing - there is no sync to verify${RESET}"
+    FAIL=1
+  else
+    echo "  ${WANTED} (extension, version) pair(s) expected"
+  fi
+fi
+
+echo ""
+
+if [ ${CHECKED} -eq 0 ]; then
+  echo -e "${YELLOW}❌ no charts found under ${CHARTS_DIR}/charts - the sync produced nothing${RESET}"
+  exit 1
+fi
+
+if [ ${FAIL} -eq 0 ]; then
+  echo -e "${GREEN}✅ ${CHECKED} chart(s): every icon and endpoint is served from this tree and resolves${RESET}"
+  exit 0
+fi
+
+echo -e "${RED}${BOLD}Some icons or endpoints are not served from this tree. See the errors above.${RESET}"
+exit 1

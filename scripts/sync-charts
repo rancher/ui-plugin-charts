@@ -14,6 +14,7 @@ BRANCH=main
 CLEAN=false
 
 source "$SCRIPT_DIR/validate-icon-url.sh"
+source "$SCRIPT_DIR/detect-bundle.sh"
 
 usage() {
   echo "Usage: $0 [<options>]"
@@ -96,13 +97,15 @@ do
   REPO=$(jq -r ".extensions.\"${NAME}\".repo" manifest.json)
   EXT_BRANCH=$(jq -r ".extensions.\"${NAME}\".branch" manifest.json)
   VERSIONS=$(jq -r ".extensions.\"${NAME}\".versions[]" manifest.json)
-  IS_BUNDLE=$(jq -r ".extensions.\"${NAME}\".bundle // false" manifest.json)
+  # What the manifest says. Whether the chart really is a bundle is settled per version
+  # below, once there is a chart to look at - see scripts/detect-bundle.sh.
+  DECLARED_BUNDLE=$(jq -r ".extensions.\"${NAME}\".bundle // false" manifest.json)
   VFORMAT=$(echo $VERSIONS | tr '\n' ' ')
 
   echo -e "     Repository: ${REPO}"
   echo -e "     Branch: ${EXT_BRANCH}"
   echo -e "     Versions  : ${VFORMAT}"
-  if [[ "${IS_BUNDLE}" == "true" ]]; then
+  if [[ "${DECLARED_BUNDLE}" == "true" ]]; then
     echo -e "     Bundle    : yes"
   fi
   echo ""
@@ -127,6 +130,11 @@ do
       # cp ./tmp/${NAME}/extensions/${NAME}/${NAME}-${VERSION}.tgz ./assets/${NAME}
       cp -R ./tmp/${NAME}/extensions/${NAME}/${VERSION} ./extensions/${NAME}/${VERSION}
       cp -R ./tmp/${NAME}/charts/${NAME}/${VERSION} ./charts/${NAME}/${VERSION}
+
+      # Settled from the chart, not from the manifest, and per version - an extension
+      # can start shipping as a bundle at some version. The manifest flag is honoured
+      # as an override and can only turn this on, never off.
+      IS_BUNDLE=$(resolve_is_bundle "${DECLARED_BUNDLE}" "./charts/${NAME}/${VERSION}" "${NAME} ${VERSION}")
 
       # Need to patch the charts
       echo "     + Patching Helm chart"
@@ -175,7 +183,9 @@ do
           echo "       - repointed ${MEMBER} ${MEMBER_VERSION}"
         done
       else
-        CR_FILE=./charts/${NAME}/${VERSION}/templates/cr.yaml
+        # Fails with an explanation rather than a bare sed error when the chart has no
+        # cr.yaml - which is what an undeclared bundle looks like from here.
+        CR_FILE=$(single_cr_file "./charts/${NAME}/${VERSION}" "${NAME} ${VERSION}") || exit 1
         ENDPOINT=https://raw.githubusercontent.com/${REPOSITORY}/${BRANCH}/extensions/${NAME}/${VERSION}
         sed -i.bak -e 's@endpoint:.*@endpoint: '"$ENDPOINT"'@' ${CR_FILE}
         rm -f ${CR_FILE}.bak

@@ -17,6 +17,7 @@ BRANCH=main
 OVERALL_ERROR="false"
 
 source "$SCRIPT_DIR/validate-icon-url.sh"
+source "$SCRIPT_DIR/detect-bundle.sh"
 
 echo -e "${CYAN}${BOLD}Sync Extensions checks${RESET}"
 
@@ -46,7 +47,9 @@ do
   REPO=$(jq -r ".extensions.\"${NAME}\".repo" manifest.json)
   EXT_BRANCH=$(jq -r ".extensions.\"${NAME}\".branch" manifest.json)
   VERSIONS=$(jq -r ".extensions.\"${NAME}\".versions[]" manifest.json)
-  IS_BUNDLE=$(jq -r ".extensions.\"${NAME}\".bundle // false" manifest.json)
+  # What the manifest says. Settled per version below, from the cloned chart - see
+  # scripts/detect-bundle.sh.
+  DECLARED_BUNDLE=$(jq -r ".extensions.\"${NAME}\".bundle // false" manifest.json)
   VFORMAT=$(echo $VERSIONS | tr '\n' ' ')
 
   echo -e "     Repository: ${REPO}"
@@ -73,6 +76,8 @@ do
       popd > /dev/null
 
       echo -e "${BOLD}${YELLOW}  .. Starting checks for extension ${NAME} version ${VERSION}${RESET}"
+
+      IS_BUNDLE=$(resolve_is_bundle "${DECLARED_BUNDLE}" "./tmp/${NAME}/charts/${NAME}/${VERSION}" "${NAME} ${VERSION}")
 
       # A bundle has no plugin/package.json: it ships no JavaScript of its own, and
       # its members' package.json files sit a directory deeper under

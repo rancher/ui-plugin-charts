@@ -1,8 +1,12 @@
 name: Catalog build dry run
 
-# Builds the airgap catalog image exactly as a release would, and stops before
-# pushing. Takes about 4-5 minutes, which is cheap enough to run on every
-# manifest PR rather than only finding out at release time.
+# Builds the airgap catalog image exactly as a release would, stops before pushing,
+# and then asserts what went into it. Takes about 4-5 minutes, which is cheap enough
+# to run on every manifest PR rather than only finding out at release time.
+#
+# The assertion is not decoration. A catalog image can build perfectly and still be
+# useless air-gapped, because every endpoint in it points back out at GitHub - see
+# scripts/verify-sync-output and rancher/ui-plugin-charts#309.
 #
 # Called two ways:
 #   - from catalog-contents-report.yml, on PRs that touch manifest.json
@@ -59,16 +63,75 @@ jobs:
           # pull requests from forks.
           ./scripts/bundle-catalog --tag dry-run --dry-run
 
+      - name: Assert what went into the image
+        # A green build only says the script finished. rancher/ui-plugin-charts#309 shipped
+        # a sync that finished and left every endpoint on the source repository, which in an
+        # air-gapped cluster means the extension simply never loads. So check the tree the
+        # image is built from: every icon and endpoint has to be served by the in-cluster
+        # nginx and resolve to a file that is actually there.
+        #
+        # Charts and served tree are two different directories - bundle-catalog patches
+        # charts under tmp/_container and assembles what the image serves under tmp/container.
+        # --dry-run keeps both.
+        #
+        # --expect covers the other direction. The loop over the tree can only judge what
+        # it finds, and this script is not under `set -e` until its first icon download,
+        # so a copy that fails on the first extension it processes carries on and the
+        # image is assembled without it. Every chart that did make it is then perfectly
+        # fine, and the assertion passes over a catalog that is quietly missing a version.
+        shell: bash
+        run: |
+          chmod +x ./scripts/verify-sync-output ./scripts/catalog-versions
+
+          # What bundle-catalog was asked to ship, by the same resolver it used.
+          ./scripts/catalog-versions --format json \
+            | jq '{ extensions: (to_entries | map({ key: .key, value: { versions: .value } }) | from_entries) }' \
+            > "${RUNNER_TEMP}/expected-catalog.json"
+
+          ./scripts/verify-sync-output \
+            --charts tmp/_container \
+            --tree tmp/container \
+            --expect "${RUNNER_TEMP}/expected-catalog.json" \
+            --prefix http://ui-plugin-catalog-svc.cattle-ui-plugin-system:8080
+
       - name: Record image size
         if: success()
         shell: bash
         run: |
+          # Two numbers, measuring different things, and only one of them is comparable
+          # to the published image.
+          #
+          # du is uncompressed while Docker Hub's size is the compressed layers, so the
+          # assembled tree reads far larger than the tag it becomes - use it to compare
+          # one PR against another, not against the registry.
+          #
+          # The archive total is comparable, because .tgz files do not compress further.
+          # That is the number that moves when something like #309 happens: a one-line
+          # change there would have added ~205 MB of extension archives to a 1072 MB
+          # image, and it was only caught because a reviewer worked it out by hand.
+          TOTAL_MB=$(du -sm tmp/container/plugin | cut -f1)
+          ARCHIVE_N=$(find tmp/container/plugin -name '*.tgz' | wc -l | tr -d ' ')
+          ARCHIVE_MB=$(find tmp/container/plugin -name '*.tgz' -exec du -ck {} + 2>/dev/null \
+            | tail -1 | awk '{printf "%d", $1/1024}')
+
           {
             echo "## Catalog image built"
             echo ""
             echo '```'
             docker images --format '{{.Repository}}:{{.Tag}}  {{.Size}}' | grep ui-plugin-catalog || true
             echo '```'
+            echo ""
+            echo "### Contents"
+            echo ""
+            echo "- Assembled tree: **${TOTAL_MB} MB** uncompressed"
+            echo "- Of which archives: **${ARCHIVE_MB} MB** across ${ARCHIVE_N} \`.tgz\` files"
+            echo ""
+            echo "Watch the megabytes, not the count. The count is never zero - every chart"
+            echo "ships a 2-4 KB Helm archive. Extension asset archives are tens of MB each,"
+            echo "so if any ever reappear in the image the megabyte figure moves immediately."
+            echo ""
+            echo "Reported, not gated: growth is sometimes legitimate, and a hard limit just"
+            echo "gets raised. The point is that nobody has to work the number out by hand."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Explain a failure
@@ -80,6 +143,10 @@ jobs:
             echo ""
             echo "Likely causes, in order:"
             echo ""
+            echo "0. **The assertion failed rather than the build.** If the log says an icon or"
+            echo "   endpoint is \"not served from this tree\", the image was built but something"
+            echo "   in it points outside the catalog - an air-gapped cluster would try to reach"
+            echo "   it and fail. Check the rewrites in \`scripts/bundle-catalog\`."
             echo "1. **rancher/dashboard master changed.** \`scripts/bundle-catalog\` checks out"
             echo "   \`shell/scripts/extension/helm\` from dashboard master unpinned, so a change"
             echo "   to that Dockerfile or \`scripts/package\` lands here immediately. If this ran"
