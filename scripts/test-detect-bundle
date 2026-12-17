@@ -8,10 +8,11 @@ set -uo pipefail
 # extension looks for a templates/cr.yaml that an umbrella chart does not have; a
 # single extension read as a bundle looks for member charts that are not there.
 #
-# These test the two functions in isolation. They do not run sync-charts or
-# bundle-catalog, so they say nothing about how either script behaves when detection
-# gets it wrong - that is what the dry run in .github/workflows/sync-mechanism-dry-run.yml
-# is for.
+# These test the two functions in isolation, and they are the only coverage detection
+# has. They do not run sync-charts or bundle-catalog, and neither does anything else:
+# manifest.json lists no bundle, so both scripts take the not-a-bundle branch on every
+# chart CI ever hands them. How they behave on a real bundle is unexercised until one
+# is listed.
 #
 #   ./scripts/test-detect-bundle
 # ------------------------------------------------------------------------------

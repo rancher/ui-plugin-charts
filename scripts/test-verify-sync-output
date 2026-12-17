@@ -9,11 +9,13 @@ set -uo pipefail
 # a job that only checks the exit code would have passed it. These tests are what stop
 # the assertions themselves quietly becoming a no-op.
 #
-# Every branch in verify-sync-output has a case here, and several of them exist
-# because removing the branch did not fail anything: a tree with more than one chart,
-# a chart that renders no UIPlugin, a packaged archive that disagrees with the
-# directory it came from. A test suite that passes with the check deleted is not
-# covering the check.
+# Every check that can fail a run has a case here, and the suite is kept honest by
+# mutation rather than by reading it: delete a check from verify-sync-output and at
+# least one case below has to go red. Several cases exist only because that sweep
+# found a check nothing was holding - a tree with more than one chart, a chart that
+# renders no UIPlugin, an endpoint resolving to a file, and the comparison of the
+# packaged icon with the directory's, which is the one that found elemental 1.3.0.
+# The sweep has no survivors; argument parsing is the only thing left untested.
 #
 # Fixtures are built here rather than synced, so this runs offline in a second and can
 # cover the bundle shape, which no live run can: the manifest has no bundle in it and
@@ -253,6 +255,18 @@ rm -f "${HOLLOW}/extensions/locales/0.1.3/package.json"
 expect_fail "an endpoint resolving to an empty directory is caught" \
   "is in the tree but empty" "${HOLLOW}"
 
+# The other way an endpoint can resolve to the wrong thing: at the archive rather than
+# at the unpacked directory beside it. One character of difference in the rewrite, and
+# the extension loads nothing because every file under it is a 404.
+FILE_ENDPOINT="${TMP}/file-endpoint"
+single "${FILE_ENDPOINT}" locales 0.1.3 \
+  "${PREFIX}/extensions/locales/0.1.3.tgz" \
+  "${PREFIX}/extensions/locales/0.1.3.tgz" \
+  "${PREFIX}/icons/locales/0.1.3-icon.svg"
+
+expect_fail "an endpoint resolving to a file is caught" \
+  "is a file, not a directory" "${FILE_ENDPOINT}"
+
 # --- an empty endpoint --------------------------------------------------------
 #
 # Regression test for the field splitting. The two URLs used to be read with
@@ -280,6 +294,18 @@ single "${NOICON}" locales 0.1.3 \
 
 expect_fail "a chart with no icon is caught" \
   "missing from Chart.yaml" "${NOICON}"
+
+# `yq '.icon // ""'` turns a missing key and a YAML null into the same empty string, but
+# a *quoted* "null" survives as the four characters - which is what the key looks like
+# after something upstream serialised a null badly. There is still no icon.
+NULLICON="${TMP}/nullicon"
+single "${NULLICON}" locales 0.1.3 \
+  "${PREFIX}/extensions/locales/0.1.3" \
+  "${PREFIX}/extensions/locales/0.1.3.tgz" \
+  '"null"'
+
+expect_fail "an icon that is the string \"null\" is caught" \
+  "missing from Chart.yaml" "${NULLICON}"
 
 BADICON="${TMP}/badicon"
 single "${BADICON}" locales 0.1.3 \
@@ -391,6 +417,23 @@ values_yaml "${STALE}/charts/locales/0.1.3" \
 
 expect_fail "a packaged chart that disagrees with its directory is caught" \
   "does not match the chart directory" "${STALE}"
+
+# The icon half of the same comparison, and the shape this repository is already in:
+# elemental 1.3.0 has the icon rewritten to this repository in its chart directory,
+# while the archive - and therefore index.yaml, and therefore what Rancher shows - still
+# points at raw.githubusercontent.com/rancher/elemental-ui. The directory was patched
+# after it was packaged and the archive was never rebuilt. Nothing that reads only the
+# directory can see it, so this comparison is the only check that does.
+STALE_ICON="${TMP}/stale-icon"
+single "${STALE_ICON}" locales 0.1.3 \
+  "${PREFIX}/extensions/locales/0.1.3" \
+  "${PREFIX}/extensions/locales/0.1.3.tgz" \
+  "https://raw.githubusercontent.com/rancher/ui-locales/gh-pages/icons/locales/0.1.3-icon.svg"
+yq eval -i ".icon = \"${PREFIX}/icons/locales/0.1.3-icon.svg\"" \
+  "${STALE_ICON}/charts/locales/0.1.3/Chart.yaml"
+
+expect_fail "a packaged chart whose icon disagrees with its directory is caught" \
+  "does not match the chart directory" "${STALE_ICON}"
 
 # --- more than one chart in the tree ------------------------------------------
 #

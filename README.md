@@ -201,14 +201,20 @@ $ helm template security-ui-exts charts/security-ui-exts/1.0.1
 | `patch-extensions` | no bundle handling. It patches the umbrella's `Chart.yaml` and never reaches members — see the caveat below |
 | `detect-bundle.sh` | sourced by the first three; decides per version whether the chart is a bundle, so none of them has to take the manifest's word for it |
 
-> **`patch-extensions` and `prime-only` on a bundle.** Patching the umbrella is enough for the catalog gate:
-> `isSupportedChartVersion` reads the chart version's annotations, so a Prime-only umbrella cannot be
-> installed from the Extensions screen on a community Rancher. It is **not** enough for the load-time gate.
-> That one reads the annotation off the `UIPlugin` resource, and a bundle's `UIPlugin`s are rendered by its
-> members from their own metadata, so a member that is Prime-only in its own right loses that gating once it
-> is inside a bundle. Nothing in this repository can fix that — the members' metadata is fixed when the
-> bundle is built — so when a bundle of Prime-only extensions is first listed, check its own annotations
-> carry `prime-only` and raise the member side upstream.
+> **`patch-extensions` and `prime-only` on a bundle.** There are two gates, and for a single extension
+> `patch-extensions` writes the annotation into both: `Chart.yaml`, which `isSupportedChartVersion` reads to
+> decide whether the version can be installed at all, and `values.yaml`'s `plugin.metadata`, which the chart
+> renders into the `UIPlugin` and which `shouldNotLoadPlugin` reads at load time. For a bundle it only reaches the
+> umbrella — and the umbrella renders no `UIPlugin`. Each member renders its own, from its own vendored
+> `values.yaml`, which nothing here patches.
+>
+> So a member that publishes `prime-only` in its own metadata keeps it inside a bundle; both members of
+> `security-ui-exts` do, and their `UIPlugin`s carry it. The one that loses it is a member that does not
+> publish it and would have relied on being patched here: its `UIPlugin` carries no `prime-only` and
+> `shouldNotLoadPlugin` has nothing to act on. Installation is still gated on the patched umbrella, so this is a
+> missing second line of defence rather than an open door, but it cannot be fixed from this repository.
+> When a bundle of Prime-only extensions is first listed, check each **member's** own metadata carries the
+> annotation and raise it upstream if not.
 
 ### Forgetting the flag is survivable, but still set it
 
@@ -237,8 +243,13 @@ download turns `set -e` on and it stays on, and the single-extension path checks
 the whole explanation was `sed: .../templates/cr.yaml: No such file or directory`, which says nothing about
 the manifest entry that caused it.
 
-`scripts/test-detect-bundle` tests the detection functions in isolation. It does not run either sync script,
-so it is the dry run in `.github/workflows/sync-mechanism-dry-run.yml` that covers how they behave.
+`scripts/test-detect-bundle` tests the two detection functions in isolation, and that is the whole of the
+coverage. **Nothing in CI exercises what the scripts do with the answer.** `manifest.json` lists no bundle,
+so every chart CI sees is a single extension: `sync-mechanism-dry-run.yml` runs `sync-charts` and
+`catalog-build-dry-run.yml` runs `bundle-catalog`, and both take the not-a-bundle branch every time — take
+detection out of either and CI stays green today. The bundle *shape* is covered offline, by the fixtures in
+`scripts/test-verify-sync-output`. Once a bundle is listed the dry run's fixture rule picks it up and the
+real paths start running, with nothing else to change.
 
 **Still set the flag.** It is self-documenting in the manifest, and the dry run's fixture rule
 (`scope-manifest --fixtures`) selects a bundle by `bundle == true` — it reads the manifest, not charts, so an
